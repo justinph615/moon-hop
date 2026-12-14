@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Moon Hop Version 4.7</title>
-<meta name="claude:search" content="Moon Hop Version 4.7 is a small one-button arcade game. A little moon circles a big gray moon whose face watches it, smiling while you play and making an open-mouthed worried frown when you lose. You tap or press space to hop between two orbits, collecting gold stars and dodging rocks, with a timer that counts minutes, seconds, milliseconds and microseconds. Each game shows one glowing fun fact about the Moon or space in four languages, one in each corner. Similar to orbit dodging and endless runner games.">
+<title>Moon Hop Version 4.8</title>
+<meta name="claude:search" content="Moon Hop Version 4.8 is a small one-button arcade game. A little moon circles a big gray moon whose face watches it, smiling while you play and making an open-mouthed worried frown when you lose. You tap or press space to hop between two orbits, collecting gold stars and dodging rocks, with a timer that counts minutes, seconds, milliseconds and microseconds. Each game shows one glowing fun fact about the Moon or space in four languages, one in each corner. Similar to orbit dodging and endless runner games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+JP:wght@500&family=Noto+Sans+SC:wght@500&family=Noto+Sans+KR:wght@500&family=Noto+Sans+Arabic:wght@500&family=Noto+Sans+Hebrew:wght@500&family=Noto+Sans+Devanagari:wght@500&family=Noto+Sans+Malayalam:wght@500&display=swap" rel="stylesheet">
@@ -151,9 +151,9 @@ function buildFact(){factDirty=false;if(!W)return;fcv.width=Math.max(1,Math.roun
   fc.setTransform(dpr,0,0,dpr,0,0);
   pick.forEach((li,ci)=>{const l=LANGS[li][0],rtl=LANGS[li][1]==='rtl',text=factText(li),right=ci%2===1,bottom=ci>1,bw=box[bottom?1:0].w,bh=box[bottom?1:0].h;
     if(bw<30||bh<12)return;
-    let fs=Math.min(20,Math.max(12,g.u*.1)),lines;
+    let fs=Math.min(26,Math.max(12,g.u*.13)),lines;
     for(;fs>=7;fs-=.5){mctx.font=fontFor(l,fs);lines=wrapBox(text,l,bw);if(lines.length*fs*1.45<=bh&&lines.every(t=>mctx.measureText(t).width<=bw))break}
-    const lh=fs*1.45,x=right?W-pad:pad,y0=bottom?H-pad-lines.length*lh+lh/2:pad+lh/2;
+    const lh=fs*1.45,x=right?W-pad:pad,bt=bottom?H-pad-bh:pad,y0=bt+Math.max(0,(bh-lines.length*lh)/2)+lh/2;// centred in its corner space: top text sits lower, bottom text higher
     fc.font=fontFor(l,fs);fc.direction=rtl?'rtl':'ltr';fc.textBaseline='middle';fc.textAlign=right?'right':'left';
     fc.shadowBlur=fs*.35;
     // "Fun Fact:" (in each language) is magenta; the fact itself is off-white
