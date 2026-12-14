@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Moon Hop Version 4.6</title>
-<meta name="claude:search" content="Moon Hop Version 4.6 is a small one-button arcade game. A little moon circles a big gray moon whose face watches it, smiling while you play and making an open-mouthed worried frown when you lose. You tap or press space to hop between two orbits, collecting gold stars and dodging rocks, with a timer that counts minutes, seconds, milliseconds and microseconds. Each game shows one glowing fun fact about the Moon or space in four languages, one in each corner. Similar to orbit dodging and endless runner games.">
+<title>Moon Hop Version 4.7</title>
+<meta name="claude:search" content="Moon Hop Version 4.7 is a small one-button arcade game. A little moon circles a big gray moon whose face watches it, smiling while you play and making an open-mouthed worried frown when you lose. You tap or press space to hop between two orbits, collecting gold stars and dodging rocks, with a timer that counts minutes, seconds, milliseconds and microseconds. Each game shows one glowing fun fact about the Moon or space in four languages, one in each corner. Similar to orbit dodging and endless runner games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+JP:wght@500&family=Noto+Sans+SC:wght@500&family=Noto+Sans+KR:wght@500&family=Noto+Sans+Arabic:wght@500&family=Noto+Sans+Hebrew:wght@500&family=Noto+Sans+Devanagari:wght@500&family=Noto+Sans+Malayalam:wght@500&display=swap" rel="stylesheet">
@@ -24,7 +24,7 @@ h1{margin:0 auto 0 0;font-size:clamp(24px,5vw,34px);line-height:1.05;font-weight
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 32px));text-align:center;background:rgba(13,18,56,.9);border:1px solid #2f3a8c;border-radius:22px;padding:22px 20px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 #card[hidden]{display:none!important}
-#card.mini{bottom:auto;transform:translateX(-50%);width:auto;max-width:min(calc(100% - 24px),200px);display:grid;grid-template-columns:auto auto;align-items:center;column-gap:10px;text-align:left;padding:6px 6px 6px 12px;border-radius:12px;background:rgba(0,0,0,.6)}
+#card.mini{bottom:auto;transform:translateX(-50%);width:auto;max-width:calc(100% - 24px);display:grid;grid-template-columns:auto auto;align-items:center;column-gap:18px;text-align:left;padding:6px 6px 6px 12px;border-radius:12px;background:rgba(0,0,0,.6)}
 #card.mini h2{font-size:13px;margin:0;white-space:nowrap;grid-column:1}
 #card.mini #cs{grid-column:1;font-size:12px;font-weight:600;white-space:nowrap}
 #card.mini #go{grid-column:2;grid-row:1/span 2}
@@ -155,8 +155,15 @@ function buildFact(){factDirty=false;if(!W)return;fcv.width=Math.max(1,Math.roun
     for(;fs>=7;fs-=.5){mctx.font=fontFor(l,fs);lines=wrapBox(text,l,bw);if(lines.length*fs*1.45<=bh&&lines.every(t=>mctx.measureText(t).width<=bw))break}
     const lh=fs*1.45,x=right?W-pad:pad,y0=bottom?H-pad-lines.length*lh+lh/2:pad+lh/2;
     fc.font=fontFor(l,fs);fc.direction=rtl?'rtl':'ltr';fc.textBaseline='middle';fc.textAlign=right?'right':'left';
-    const mag=ci%2===1;fc.shadowColor=mag?'rgba(255,60,220,.85)':'rgba(255,255,255,.6)';fc.shadowBlur=fs*.35;fc.fillStyle=mag?'#ff4fdc':'#ffffff';
-    lines.forEach((t,i)=>fc.fillText(t,x,y0+i*lh))});
+    fc.shadowBlur=fs*.35;
+    // "Fun Fact:" (in each language) is magenta; the fact itself is off-white
+    let lab=LABEL[l]+((l==='ja'||l==='zh')?'':' ');
+    lines.forEach((t,i)=>{const y=y0+i*lh;lab=lab.replace(/^\s+/,'');let k=0;while(k<lab.length&&k<t.length&&t[k]===lab[k])k++;
+      const p1=t.slice(0,k),p2=t.slice(k);lab=lab.slice(k);
+      const lw=fc.measureText(t).width,w1=fc.measureText(p1).width,L=right?x-lw:x;
+      fc.textAlign=rtl?'right':'left';
+      const put=(str,px,mag)=>{if(!str)return;fc.shadowColor=mag?'rgba(255,60,220,.85)':'rgba(255,248,230,.55)';fc.fillStyle=mag?'#ff4fdc':'#f4eedc';fc.fillText(str,px,y)};
+      if(rtl){put(p1,L+lw,true);put(p2,L+lw-w1,false)}else{put(p1,L,true);put(p2,L+w1,false)}})});
   fc.setTransform(1,0,0,1,0,0);fc.shadowBlur=0}
 function loadFactFonts(){if(!document.fonts||!document.fonts.load||!fact)return;Promise.all(LANGS.map((L,i)=>document.fonts.load(fontFor(L[0],16),fact[i]||'a').catch(()=>{}))).then(()=>{factDirty=true;if(S.mode!=='play')draw()}).catch(()=>{})}
 function showFact(){if(!fact)return;[fai,fbi].forEach(e=>e.textContent='');LANGS.forEach((L,i)=>{const p=document.createElement('p');p.lang=L[0];p.dir=L[1];p.textContent=factText(i);(i<5?fai:fbi).appendChild(p)});factDirty=true;loadFactFonts()}
