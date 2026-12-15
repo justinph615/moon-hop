@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 1.6 -->
+<!-- Moon Hopper Version 1.7 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -51,7 +51,7 @@ h1{margin:0!important;cursor:pointer;color:#f4eedc;text-shadow:0 0 .1em rgba(220
 #go:active{transform:translateY(3px);box-shadow:0 2px 0 #c99a2e}
 button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 #fact{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;pointer-events:none}
-#tm{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);pointer-events:none;font:600 18px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;color:#f4eedc;background:rgba(13,18,56,.75);border:1px solid #2a3480;border-radius:12px;padding:7px 12px;white-space:nowrap}
+#tm{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);pointer-events:none;font:600 22px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;color:#ffffff;background:rgba(13,18,56,.75);border:1px solid #2a3480;border-radius:12px;padding:7px 12px;white-space:nowrap}
 #ctm{margin:-8px 0 16px;color:#f4eedc;font-variant-numeric:tabular-nums}
 #fact [lang=en],#fact [lang=es],#fact [lang=it]{font-family:Fredoka,system-ui,sans-serif}
 #fact [lang=ja]{font-family:"Noto Sans JP","Hiragino Sans",sans-serif}
@@ -479,17 +479,19 @@ function wrapBox(text,l,maxW){const cjk=l==='ja'||l==='zh',tk=cjk?Array.from(tex
 
 // the fact is drawn on the canvas behind the game, in the four corners outside the outer ring
 function buildFact(){factDirty=false;if(!W)return;fcv.width=Math.max(1,Math.round(W*dpr));fcv.height=Math.max(1,Math.round(H*dpr));const fc=fcv.getContext('2d');if(!fc||!fact)return;
-  const g=geo(),R=g.r[1]+g.kr*1.7,pad=Math.max(8,W*.02),tw=(tmEl.offsetWidth||190)+16;
+  const g=geo(),R=g.r[1]+g.kr*1.7,pad=Math.max(8,W*.02),tw=(tmEl.offsetWidth||230)+16;
   // each corner gets the roomier of: a band above/below the ring, or a column beside it
   const colW=g.cx-R-pad*1.5,colH=H/2-pad*1.5,box=[];
-  const topB={w:W/2-pad*1.5,h:g.cy-R-pad},botB={w:(W-tw)/2-pad*1.5,h:H-pad-(g.cy+R)};
-  for(const B of[topB,botB])box.push(B.w*B.h>=colW*colH?B:{w:colW,h:colH});
+  const th=(tmEl.offsetHeight||38)+16,topB={w:W/2-pad*1.5,h:g.cy-R-pad,off:0},botB={w:(W-tw)/2-pad*1.5,h:H-pad-(g.cy+R),off:0};
+  // bottom corners can also use the full half-width above the timer, which usually fits bigger text
+  const botUp={w:W/2-pad*1.5,h:H-pad-(g.cy+R)-th,off:th};
+  box.push(topB.w*topB.h>=colW*colH?topB:{w:colW,h:colH,off:0});box.push(botB.w*botB.h>=colW*colH?botB:{w:colW,h:colH,off:0});
   fc.setTransform(dpr,0,0,dpr,0,0);
-  pick.forEach((li,ci)=>{const l=LANGS[li][0],rtl=LANGS[li][1]==='rtl',text=factText(li),right=ci%2===1,bottom=ci>1,bw=box[bottom?1:0].w,bh=box[bottom?1:0].h;
-    if(bw<30||bh<12)return;
-    let fs=Math.min(26,Math.max(12,g.u*.13)),lines;
-    for(;fs>=7;fs-=.5){mctx.font=fontFor(l,fs);lines=wrapBox(text,l,bw);if(lines.length*fs*1.45<=bh&&lines.every(t=>mctx.measureText(t).width<=bw))break}
-    const lh=fs*1.45,x=right?W-pad:pad,bt=bottom?H-pad-bh:pad,y0=bt+Math.max(0,(bh-lines.length*lh)/2)+lh/2;// centred in its corner space: top text sits lower, bottom text higher
+  const fitIn=(text,l,B)=>{let fs=Math.min(26,Math.max(12,g.u*.13)),lines=[];if(B.w<30||B.h<12)return{fs:0,lines};for(;fs>=7;fs-=.5){mctx.font=fontFor(l,fs);lines=wrapBox(text,l,B.w);if(lines.length*fs*1.45<=B.h&&lines.every(t=>mctx.measureText(t).width<=B.w))break}return{fs,lines,B}};
+  pick.forEach((li,ci)=>{const l=LANGS[li][0],rtl=LANGS[li][1]==='rtl',text=factText(li),right=ci%2===1,bottom=ci>1;
+    let F=fitIn(text,l,box[bottom?1:0]);if(bottom){const U=fitIn(text,l,botUp);if(U.fs>F.fs)F=U}
+    if(!F.fs)return;let fs=F.fs,lines=F.lines;const bw=F.B.w,bh=F.B.h,off=F.B.off||0;
+    const lh=fs*1.45,x=right?W-pad:pad,bt=bottom?H-pad-off-bh:pad,y0=bt+Math.max(0,(bh-lines.length*lh)/2)+lh/2;// centred in its corner space: top text sits lower, bottom text higher
     fc.font=fontFor(l,fs);fc.direction=rtl?'rtl':'ltr';fc.textBaseline='middle';fc.textAlign=right?'right':'left';
     fc.shadowBlur=fs*.35;
     // "Fun Fact:" (in each language) is magenta; the fact itself is off-white
