@@ -38,6 +38,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #card.mini #go{grid-column:2;grid-row:1/span 2}
 #card.mini #cp,#card.mini #ctm,#card.mini .keys{display:none}
 #card.mini #go{font-size:13px;min-height:32px;padding:0 11px;border-radius:10px;box-shadow:0 2px 0 #c99a2e;white-space:nowrap}
+/* 2.2: when it fits, the replay bar sits between the two dashed orbits; its curved backing is drawn on the canvas, and each side tilts to follow the circle */
+#card.mini.ring{background:transparent;border-color:transparent;box-shadow:none}
+#card.mini.ring h2,#card.mini.ring #cs{transform:translateY(calc(-1 * var(--lift,0px))) rotate(var(--rot,0deg))}
+#card.mini.ring #go{transform:translateY(calc(-1 * var(--lift,0px))) rotate(calc(-1 * var(--rot,0deg)))}
+#card.mini.ring #go:active{transform:translateY(calc(3px - var(--lift,0px))) rotate(calc(-1 * var(--rot,0deg)))}
 #card:not(.mini){width:min(290px,calc(100% - 24px));padding:14px 10px 14px 16px;border-radius:14px;background:rgba(13,18,56,.6);display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;text-align:left}
 #card:not(.mini) h2{display:none}
 #card:not(.mini) #cp{grid-column:1;margin:0;font-size:16px;line-height:1.25}
@@ -634,7 +639,14 @@ function draw(){
   cx.clearRect(0,0,W,H);
   for(const s of sky){const tw=reduce?.7:.45+.45*Math.sin(performance.now()/900+s.p);cx.globalAlpha=tw;cx.fillStyle='#dfe6ff';cx.beginPath();cx.arc(s.x*W,s.y*H,s.r,0,TAU);cx.fill()}
   if(fact)rotateLangs();if(factDirty)buildFact();
-  {const gg=geo(),ch=card.offsetHeight||40,want=card.classList.contains('mini')?Math.round(Math.min(gg.cy+gg.r[1]+gg.kr*1.3,H-56-ch))+'px':Math.round(gg.cy+gg.P+gg.u*.03+ch/2)+'px';if(card.style.top!==want){card.style.top=want;factDirty=true}const cs2=(card.hidden?'h':'s')+card.className;if(cs2!==S.cardState){S.cardState=cs2;factDirty=true}}// start card sits just under the big moon; replay bar just below the outer orbit, above the timer
+  {const gg=geo(),ch=card.offsetHeight||40,cw=card.offsetWidth||200,mini=card.classList.contains('mini');let want,ring=false;
+   if(mini){// 2.2: the replay bar goes between the two dashed orbits, along the bottom of the circle, whenever it fits there
+     const m=gg.u*.02,rm=(gg.r[0]+gg.r[1])/2,hw=cw/2+6,lo=gg.cy+gg.r[0]+m,ro=gg.r[1]-m,hi=ro>hw?gg.cy+Math.sqrt(ro*ro-hw*hw):0;
+     if(card.offsetWidth&&hi-lo>=ch){ring=true;const c=Math.min(Math.max(gg.cy+rm,lo+ch/2),hi-ch/2),q=cw/4;want=Math.round(c-ch/2)+'px';
+       card.style.setProperty('--rot',(.75*Math.asin(Math.min(.9,q/rm))*180/Math.PI).toFixed(1)+'deg');card.style.setProperty('--lift',(.75*(rm-Math.sqrt(rm*rm-q*q))).toFixed(1)+'px')}
+     else want=Math.round(Math.min(gg.cy+gg.r[1]+gg.kr*1.3,H-56-ch))+'px'}
+   else want=Math.round(gg.cy+gg.P+gg.u*.03+ch/2)+'px';
+   if(card.classList.contains('ring')!==ring)card.classList.toggle('ring',ring);if(card.style.top!==want){card.style.top=want;factDirty=true}const cs2=(card.hidden?'h':'s')+card.className;if(cs2!==S.cardState){S.cardState=cs2;factDirty=true}}// start card sits just under the big moon; replay bar just below the outer orbit, above the timer
   if(fact&&fcv.width>1){cx.globalAlpha=.95;cx.drawImage(fcv,0,0,W,H)}
   cx.globalAlpha=1;
   if(S.shake>.3)cx.translate(rnd(-S.shake,S.shake),rnd(-S.shake,S.shake));
@@ -746,6 +758,11 @@ cx.fillStyle=p.col;cx.beginPath();
       if(p.fuse){const f=p.fuse;cx.fillStyle='#f4eedc';cx.beginPath();p.pts.forEach((q,k)=>{const qx=f.ox+q[0]*f.s,qy=f.oy+q[1]*f.s,X=p.x+qx*c-qy*sn,Y=p.y+qx*sn+qy*c;k?cx.lineTo(X,Y):cx.moveTo(X,Y)});cx.closePath();cx.fill()}}
     else{cx.arc(p.x,p.y,(p.sz||g.u*.014)*(1+(p.grow||0)*p.age),0,TAU);cx.fill()}}
   cx.globalAlpha=1;
+  // 2.2: the replay bar's backing, a curved band between the two dashed orbits
+  if(!card.hidden&&card.classList.contains('ring')){const cw=card.offsetWidth,rm=(g.r[0]+g.r[1])/2,lw=(g.r[1]-g.r[0])*.8,a=Math.asin(Math.min(.95,(cw/2+g.u*.03)/rm)),A1=Math.PI/2+a,A2=Math.PI/2-a;
+    cx.beginPath();cx.arc(g.cx,g.cy,rm+lw/2,A1,A2,true);cx.arc(g.cx+rm*Math.cos(A2),g.cy+rm*Math.sin(A2),lw/2,A2,A2-Math.PI,true);
+    cx.arc(g.cx,g.cy,rm-lw/2,A2,A1,false);cx.arc(g.cx+rm*Math.cos(A1),g.cy+rm*Math.sin(A1),lw/2,A1+Math.PI,A1,true);cx.closePath();
+    cx.fillStyle='rgba(0,0,0,.6)';cx.fill();cx.strokeStyle='#2f3a8c';cx.lineWidth=1;cx.stroke()}
 }
 
 let last=0;
