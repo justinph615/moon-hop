@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 2.2 -->
+<!-- Moon Hopper Version 2.3 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -38,11 +38,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #card.mini #go{grid-column:2;grid-row:1/span 2}
 #card.mini #cp,#card.mini #ctm,#card.mini .keys{display:none}
 #card.mini #go{font-size:13px;min-height:32px;padding:0 11px;border-radius:10px;box-shadow:0 2px 0 #c99a2e;white-space:nowrap}
-/* 2.2: when it fits, the replay bar sits between the two dashed orbits; its curved backing is drawn on the canvas, and each side tilts to follow the circle */
-#card.mini.ring{background:transparent;border-color:transparent;box-shadow:none}
-#card.mini.ring h2,#card.mini.ring #cs{transform:translateY(calc(-1 * var(--lift,0px))) rotate(var(--rot,0deg))}
-#card.mini.ring #go{transform:translateY(calc(-1 * var(--lift,0px))) rotate(calc(-1 * var(--rot,0deg)))}
-#card.mini.ring #go:active{transform:translateY(calc(3px - var(--lift,0px))) rotate(calc(-1 * var(--rot,0deg)))}
+/* 2.2: when it fits, the replay bar sits between the two dashed orbits, on a curved backing drawn on the canvas.
+   2.3: its text is straight and grows (--rf) to fill the band */
+#card.mini.ring{background:transparent;border-color:transparent;box-shadow:none;column-gap:calc(var(--rf,13px) * 1.4)}
+#card.mini.ring h2{font-size:calc(var(--rf,13px) * 1.15)}
+#card.mini.ring #cs{font-size:var(--rf,13px)}
+#card.mini.ring #go{font-size:calc(var(--rf,13px) * 1.1);min-height:calc(var(--rf,13px) * 2.5);padding:0 calc(var(--rf,13px) * .9)}
 #card:not(.mini){width:min(290px,calc(100% - 24px));padding:14px 10px 14px 16px;border-radius:14px;background:rgba(13,18,56,.6);display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;text-align:left}
 #card:not(.mini) h2{display:none}
 #card:not(.mini) #cp{grid-column:1;margin:0;font-size:16px;line-height:1.25}
@@ -519,14 +520,28 @@ function buildFact(){factDirty=false;if(!W)return;fcv.width=Math.max(1,Math.roun
       if(ok&&line){if(widthAt(out.length)<20)ok=false;else out.push(line)}
       if(ok){const used=out.length*lh,fullH=yBot-th-start;let top=start;if(centre&&used<=fullH)top=start+(fullH-used)/2;return{fs,lines:out,B:{w:wFull,h:used,off:yBot-(top+used)}}}}
     return{fs:0,lines:[]}};
+  // 2.3: each corner can also wrap around the outer orbit: full-width rows near the screen edge, shorter rows beside the circle,
+  // which uses the empty space in the corners (most of all when the screen is upright)
+  const ccy=g.cy,halfC=(a,b)=>{const d=(a<=ccy&&b>=ccy)?0:Math.min(Math.abs(a-ccy),Math.abs(b-ccy));return d<R?Math.sqrt(R*R-d*d):0};
+  const wrapRows=(text,l,lh,start,widthAt)=>{const cjk=l==='ja'||l==='zh',tk=cjk?Array.from(text):text.split(/\s+/).filter(Boolean),j=cjk?'':' ',out=[];let line='';
+    for(let w of tk){for(;;){const wd=widthAt(start+out.length*lh,lh);if(wd<24)return null;const t=line?line+j+w:w;if(mctx.measureText(t).width<=wd){line=t;break}
+      if(line){out.push(line);line='';continue}const c=l==='ml'?chopWord(w,wd):null;if(!c)return null;out.push(c[0]);w=c[1]}}
+    if(line){if(widthAt(start+out.length*lh,lh)<24)return null;out.push(line)}return out};
+  const shapedTop=(text,l,minFs)=>{const wAt=(a,lh)=>a+lh>ccy-2?-1:W/2-halfC(a,a+lh)-pad*1.5;
+    for(let fs=FS0;fs>minFs;fs-=.5){mctx.font=fontFor(l,fs);const lh=fs*LH,out=wrapRows(text,l,lh,pad,wAt);if(out)return{fs,lines:out,B:{w:wFull,h:out.length*lh,off:0}}}return{fs:0,lines:[]}};
+  const shapedBot=(text,l,minFs,obs)=>{const wAt=(a,lh)=>{const b=a+lh;if(a<ccy+2||b>yBot+.5)return -1;let half=halfC(a,b);for(const o of obs)if(b>o.a&&a<o.b)half=Math.max(half,o.half);return W/2-half-pad*1.5};
+    for(let fs=FS0;fs>minFs;fs-=.5){mctx.font=fontFor(l,fs);const lh=fs*LH;
+      for(let n=1;n<60;n++){const st=yBot-n*lh;if(st<ccy+2)break;const out=wrapRows(text,l,lh,st,wAt);if(out&&out.length<=n)return{fs,lines:out,B:{w:wFull,h:out.length*lh,off:yBot-(st+out.length*lh)}}}}
+    return{fs:0,lines:[]}};
   pick.forEach((li,ci)=>{const l=LANGS[li][0],rtl=LANGS[li][1]==='rtl',text=factText(li),right=ci%2===1,bottom=ci>1;
     let F=fitIn(text,l,box[bottom?1:0]);
+    if(!bottom){const T=shapedTop(text,l,F.fs);if(T.fs>F.fs)F=T}
     if(bottom){// first the layout used during play
-      const U=fitIn(text,l,botUp);if(U.fs>F.fs)F=U;const V=fitBottom(text,l,yTop,obsPlay,true);if(V.fs>F.fs)F=V;
+      const U=fitIn(text,l,botUp);if(U.fs>F.fs)F=U;const V=fitBottom(text,l,yTop,obsPlay,true);if(V.fs>F.fs)F=V;const Sb=shapedBot(text,l,F.fs,obsPlay);if(Sb.fs>F.fs)F=Sb;
       // when the replay card shows, keep that same size unless the text would actually run into the card
       if(cardBox&&F.fs){mctx.font=fontFor(l,F.fs);const lh=F.fs*LH,n=F.lines.length,mw=Math.max(0,...F.lines.map(t=>mctx.measureText(t).width)),bh=F.B.h,bt=H-pad-(F.B.off||0)-bh,y0=bt+Math.max(0,(bh-n*lh)/2),x0=right?W-pad-mw:pad;
         if(x0<cardBox.r&&x0+mw>cardBox.l&&y0<cardBox.b&&y0+n*lh>cardBox.t)F={fs:0,lines:[]}}
-      if(cardBox&&!F.fs)for(const st of [yTop,cardBox.b]){const V2=fitBottom(text,l,st,obsCard,false);if(V2.fs>F.fs)F=V2}}
+      if(cardBox&&!F.fs){for(const st of [yTop,cardBox.b]){const V2=fitBottom(text,l,st,obsCard,false);if(V2.fs>F.fs)F=V2}const S2=shapedBot(text,l,F.fs,obsCard);if(S2.fs>F.fs)F=S2}}
     if(!F.fs)return;let fs=F.fs,lines=F.lines;const bw=F.B.w,bh=F.B.h,off=F.B.off||0;
     const lh=fs*LH,x=right?W-pad:pad,bt=bottom?H-pad-off-bh:pad,y0=bt+Math.max(0,(bh-lines.length*lh)/2)+lh/2;// centred in its corner space: top text sits lower, bottom text higher
     fc.font=fontFor(l,fs);fc.direction=rtl?'rtl':'ltr';fc.textBaseline='middle';fc.textAlign=right?'right':'left';
@@ -589,7 +604,7 @@ function hop(){if(S.mode!=='play')return;S.ring^=1;S.lastHop=S.t;tone(S.ring?520
 let gameNo=0;
 function over(hit){const myGame=gameNo;tAcc=performance.now()-tStart;tRun=false;tmEl.textContent=fmtT(tAcc);S.mode='over';S.trail=[];S.overAt=performance.now();S.tearDone=false;S.tearFrom=null;S.tearEnd=0;S.tearRun=0;S.evapAt=0;S.shake=reduce?0:14;const g=geo(),m=pos(g,0,S.ang,g.r[0]+(g.r[1]-g.r[0])*S.rf);if(hit){const p=pos(g,hit.ring,hit.a),x=(p[0]+m[0])/2,y=(p[1]+m[1])/2;S.rocks=S.rocks.filter(k=>k!==hit);shatter(x,y,g);burst(x,y,'#f4eedc',18,g.u*.9);burst(x,y,'#ff5d73',10,g.u*.8)}tone(180,.45,'sawtooth',.12,60);
   const nb=S.score>S.best;if(nb){S.best=S.score;save();bestEl.textContent=S.best}
-  setTimeout(()=>{if(myGame!==gameNo||S.mode!=='over')return;ct.textContent=nb&&S.score>0?'New best!':'Bonkers!';cp.textContent=nb&&S.score>0?'Your moon set a new record.':'Your moon hit a rock. Best so far: '+S.best+'.';cs.hidden=false;cs.textContent='You scored '+S.score+(S.score===1?' star!':' stars!');go.textContent='Play again';ck.textContent='Tap, or press space, to try again.';card.classList.add('mini');card.hidden=false;ctm.hidden=false;ctm.textContent='Time: '+fmtT(tAcc);go.focus({preventScroll:true})},5000)}
+  setTimeout(()=>{if(myGame!==gameNo||S.mode!=='over')return;ct.textContent=S.score<=1?'Bonkers!':nb?'New best!':S.score>=20?'Out of this world!':S.score>=10?'Stellar!':S.score>=5?'Great hopping!':'Nice job!';cp.textContent=nb&&S.score>0?'Your moon set a new record.':'Your moon hit a rock. Best so far: '+S.best+'.';cs.hidden=false;cs.textContent='You scored '+S.score+(S.score===1?' star!':' stars!');go.textContent='Play again';ck.textContent='Tap, or press space, to try again.';card.classList.add('mini');card.hidden=false;ctm.hidden=false;ctm.textContent='Time: '+fmtT(tAcc);go.focus({preventScroll:true})},5000)}
 
 function update(dt){
   S.t+=dt;
@@ -641,9 +656,12 @@ function draw(){
   if(fact)rotateLangs();if(factDirty)buildFact();
   {const gg=geo(),ch=card.offsetHeight||40,cw=card.offsetWidth||200,mini=card.classList.contains('mini');let want,ring=false;
    if(mini){// 2.2: the replay bar goes between the two dashed orbits, along the bottom of the circle, whenever it fits there
-     const m=gg.u*.02,rm=(gg.r[0]+gg.r[1])/2,hw=cw/2+6,lo=gg.cy+gg.r[0]+m,ro=gg.r[1]-m,hi=ro>hw?gg.cy+Math.sqrt(ro*ro-hw*hw):0;
-     if(card.offsetWidth&&hi-lo>=ch){ring=true;const c=Math.min(Math.max(gg.cy+rm,lo+ch/2),hi-ch/2),q=cw/4;want=Math.round(c-ch/2)+'px';
-       card.style.setProperty('--rot',(.75*Math.asin(Math.min(.9,q/rm))*180/Math.PI).toFixed(1)+'deg');card.style.setProperty('--lift',(.75*(rm-Math.sqrt(rm*rm-q*q))).toFixed(1)+'px')}
+     const m=(gg.r[1]-gg.r[0])*.1+4,rm=(gg.r[0]+gg.r[1])/2,lo=gg.cy+gg.r[0]+m,ro=gg.r[1]-m,cur=parseFloat(card.style.getPropertyValue('--rf'))||13;
+     const fits=f=>{const k=f/cur,hw=cw*k/2+4,h2=ch*k,hi=ro>hw?gg.cy+Math.sqrt(ro*ro-hw*hw):0;return hi-lo>=h2?[lo,hi,h2]:null};
+     // 2.3: the biggest text size whose straight box still sits inside the band
+     let best=0;if(card.offsetWidth)for(let f=26;f>=12;f-=.5)if(fits(f)){best=f;break}
+     if(best){ring=true;if(Math.abs(best-cur)>=1||!card.classList.contains('ring')){card.style.setProperty('--rf',best+'px');factDirty=true}
+       const r=fits(cur)||[lo,lo+ch,ch],c=Math.min(Math.max(gg.cy+rm,r[0]+ch/2),r[1]-ch/2);want=Math.round(c-ch/2)+'px'}
      else want=Math.round(Math.min(gg.cy+gg.r[1]+gg.kr*1.3,H-56-ch))+'px'}
    else want=Math.round(gg.cy+gg.P+gg.u*.03+ch/2)+'px';
    if(card.classList.contains('ring')!==ring)card.classList.toggle('ring',ring);if(card.style.top!==want){card.style.top=want;factDirty=true}const cs2=(card.hidden?'h':'s')+card.className;if(cs2!==S.cardState){S.cardState=cs2;factDirty=true}}// start card sits just under the big moon; replay bar just below the outer orbit, above the timer
@@ -702,12 +720,15 @@ function draw(){
       if(s2<1.1){al=sm(s2/1.1);D*=.55+.45*sm(s2/1.1)}// wells up
       else if(s2<4){run=sm((s2-1.1)/2.9);[x,y]=path(run);st=1+.18*Math.sin(Math.PI*run)}// runs down the cheek
       else{run=1;if(S.tearFrom===null)S.tearFrom=S.star?{ring:S.star.ring,a:S.star.a}:false;const e=s2-4;
-        if(S.tearFrom){const tp=pos(g,S.tearFrom.ring,S.tearFrom.a),dist=Math.hypot(tp[0]-xE,tp[1]-yE),dur=Math.max(3.2,dist/(P*.42)),ux=(xE-tp[0])/(dist||1),uy=(yE-tp[1])/(dist||1),cxp=tp[0]+ux*g.sr*.6,cyp=tp[1]+uy*g.sr*.6,
+        // 2.3: once off the face it first falls straight down for a second, round end first, then spins and heads for the star
+        const FALL=1,fallY=v=>P*.35*v*v,vF=P*.7,tau=.35;
+        if(S.tearFrom&&e<FALL){x=xE;y=yE+fallY(e);st=1+.08*e}
+        else if(S.tearFrom){const e1=e-FALL,xF=xE,yF=yE+fallY(FALL),tp=pos(g,S.tearFrom.ring,S.tearFrom.a),dist=Math.hypot(tp[0]-xF,tp[1]-yF),dur=Math.max(3.2,dist/(P*.42)),ux=(xF-tp[0])/(dist||1),uy=(yF-tp[1])/(dist||1),cxp=tp[0]+ux*g.sr*.6,cyp=tp[1]+uy*g.sr*.6,
             // easing: starts gently, then keeps a steady speed all the way in, so it never stops at the star
-            ea=.3,ec=1/(2*ea-ea*ea),ease=v=>v<ea?ec*v*v:ec*(ea*ea+2*ea*(v-ea)),u=Math.min(1,e/dur),k=ease(u);
-          rot=e*1.7;// spins slowly and steadily from the moment it leaves the face
-          if(u<1){x=xE+(cxp-xE)*k+Math.sin(e*2)*P*.03*Math.sin(Math.PI*u);y=yE+(cyp-yE)*k}
-          else{const sp1=ec*2*ea*Math.hypot(cxp-xE,cyp-yE)/dur,tt=Math.min(1.1,Math.max(.45,g.sr*.6/(sp1||1))),c=(e-dur)/tt;// same speed as it arrived// touching: it keeps gliding into the star's middle as it soaks in, and the star turns tear-blue
+            ea=.3,ec=1/(2*ea-ea*ea),ease=v=>v<ea?ec*v*v:ec*(ea*ea+2*ea*(v-ea)),u=Math.min(1,e1/dur),k=ease(u);
+          rot=e1*1.7;// spins slowly and steadily on its way to the star
+          if(u<1){x=xF+(cxp-xF)*k+Math.sin(e1*2)*P*.03*Math.sin(Math.PI*u);y=yF+(cyp-yF)*k+vF*tau*(1-Math.exp(-e1/tau))*(1-k)}// the fall's speed fades out smoothly
+          else{const sp1=ec*2*ea*Math.hypot(cxp-xF,cyp-yF)/dur,tt=Math.min(1.1,Math.max(.45,g.sr*.6/(sp1||1))),c=(e1-dur)/tt;// same speed as it arrived// touching: it keeps gliding into the star's middle as it soaks in, and the star turns tear-blue
             if(c<1&&S.star){const f=sm(c),sp=pos(g,S.star.ring,S.star.a),rr=g.sr*2.2*f+1;x=cxp+(tp[0]-cxp)*c;y=cyp+(tp[1]-cyp)*c;
               cx.save();starPath(sp[0],sp[1],g.sr*1.1,t*.8);cx.clip();
               const bg=cx.createRadialGradient(cxp,cyp,0,cxp,cyp,rr);bg.addColorStop(0,'rgba(150,198,242,.95)');bg.addColorStop(.7,'rgba(110,165,225,.9)');bg.addColorStop(1,'rgba(110,165,225,0)');cx.fillStyle=bg;cx.fillRect(sp[0]-g.sr*1.2,sp[1]-g.sr*1.2,g.sr*2.4,g.sr*2.4);cx.restore();
@@ -760,7 +781,8 @@ cx.fillStyle=p.col;cx.beginPath();
   cx.globalAlpha=1;
   // 2.2: the replay bar's backing, a curved band between the two dashed orbits
   if(!card.hidden&&card.classList.contains('ring')){const cw=card.offsetWidth,rm=(g.r[0]+g.r[1])/2,lw=(g.r[1]-g.r[0])*.8,a=Math.asin(Math.min(.95,(cw/2+g.u*.03)/rm)),A1=Math.PI/2+a,A2=Math.PI/2-a;
-    cx.beginPath();cx.arc(g.cx,g.cy,rm+lw/2,A1,A2,true);cx.arc(g.cx+rm*Math.cos(A2),g.cy+rm*Math.sin(A2),lw/2,A2,A2-Math.PI,true);
+    cx.beginPath();cx.arc(g.cx,g.cy,rm+lw/2,A1,A2,true);// 2.3: band hugs the straight box
+    cx.arc(g.cx+rm*Math.cos(A2),g.cy+rm*Math.sin(A2),lw/2,A2,A2-Math.PI,true);
     cx.arc(g.cx,g.cy,rm-lw/2,A2,A1,false);cx.arc(g.cx+rm*Math.cos(A1),g.cy+rm*Math.sin(A1),lw/2,A1+Math.PI,A1,true);cx.closePath();
     cx.fillStyle='rgba(0,0,0,.6)';cx.fill();cx.strokeStyle='#2f3a8c';cx.lineWidth=1;cx.stroke()}
 }
