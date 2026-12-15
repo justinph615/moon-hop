@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 2.1 -->
+<!-- Moon Hopper Version 2.2 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -471,11 +471,19 @@ function planFact(fs,g){const lh=fs*1.5,hw=W/2-Math.max(6,W*.02),r0=g.P*1.32+fs*
   return{ok,placed,fs}}
 let pick=[0,1,2,3];// English stays top left; the other three corners cycle through the other nine languages
 let others=[1,2,3,4,5,6,7,8,9],grp=-1;
-const LABEL={en:'Fun Fact:',es:'Dato curioso:',it:'Curiosità:',ja:'豆知識：',zh:'趣味知识：',ko:'재미있는 사실:',ar:'حقيقة ممتعة:',he:'עובדה מעניינת:',hi:'रोचक तथ्य:',ml:'രസകരമായ വസ്തുത:'};
+const LABEL={en:'Fun Fact:',es:'Dato curioso:',it:'Curiosità:',ja:'豆知識：',zh:'趣味知识：',ko:'재미있는 사실:',ar:'حقيقة ممتعة:',he:'עובדה מעניינת:',hi:'रोचक तथ्य:',ml:'കൗതുകം:'};
 const factText=li=>{const l=LANGS[li][0],sep=(l==='ja'||l==='zh')?'':' ';return LABEL[l]+sep+(fact[li]||fact[0])};
 function rotateLangs(){const n=Math.floor(performance.now()/5000)%3;if(n===grp)return;grp=n;pick=[0,...others.slice(n*3,n*3+3)];factDirty=true}
+// 2.2: Malayalam words are long, so a word that can't fit a narrow corner may break between letter clusters, with a hyphen
+const segG=(typeof Intl!=='undefined'&&Intl.Segmenter)?new Intl.Segmenter('ml',{granularity:'grapheme'}):null;
+function mlClusters(w){const a=segG?Array.from(segG.segment(w),x=>x.segment):Array.from(w),out=[];
+  for(const c of a){const p=out.length?out[out.length-1]:'';if(p&&(/^[\u0D00-\u0D03\u0D3B\u0D3C\u0D3E-\u0D4D\u0D57\u0D62\u0D63\u200C\u200D]/.test(c)||/[\u0D4D\u200D]$/.test(p)))out[out.length-1]=p+c;else out.push(c)}return out}
+function chopWord(w,maxW){if(!/[\u0D05-\u0D7F]/.test(w))return null;const cl=mlClusters(w);let best=0;for(let k=3;k<=cl.length-2;k++){if(mctx.measureText(cl.slice(0,k).join('')+'-').width<=maxW)best=k;else break}
+  return best?[cl.slice(0,best).join('')+'-',cl.slice(best).join('')]:null}
 function wrapBox(text,l,maxW){const cjk=l==='ja'||l==='zh',tk=cjk?Array.from(text):text.split(/\s+/).filter(Boolean),j=cjk?'':' ',out=[];let line='';
-  for(const w of tk){const t=line?line+j+w:w;if(!line||mctx.measureText(t).width<=maxW){line=t;continue}out.push(line);line=w}if(line)out.push(line);return out}
+  for(let w of tk){for(;;){const t=line?line+j+w:w;if(!line||mctx.measureText(t).width<=maxW){
+    if(!line&&l==='ml'&&mctx.measureText(w).width>maxW){const c=chopWord(w,maxW);if(c){out.push(c[0]);w=c[1];continue}}line=t;break}out.push(line);line=''}}
+  if(line)out.push(line);return out}
 
 // the fact is drawn on the canvas behind the game, in the four corners outside the outer ring
 function buildFact(){factDirty=false;if(!W)return;fcv.width=Math.max(1,Math.round(W*dpr));fcv.height=Math.max(1,Math.round(H*dpr));const fc=fcv.getContext('2d');if(!fc||!fact)return;
@@ -499,8 +507,10 @@ function buildFact(){factDirty=false;if(!W)return;fcv.width=Math.max(1,Math.roun
   const fitBottom=(text,l,start,obs,centre)=>{const cjk=l==='ja'||l==='zh',tk=cjk?Array.from(text):text.split(/\s+/).filter(Boolean),j=cjk?'':' ';
     for(let fs=FS0;fs>=7;fs-=.5){mctx.font=fontFor(l,fs);const lh=fs*LH,out=[];let line='',ok=true;
       const widthAt=k=>{const a=start+k*lh,b=a+lh;if(b>yBot)return -1;let half=0;for(const o of obs)if(b>o.a&&a<o.b)half=Math.max(half,o.half);return W/2-half-pad*1.5};
-      for(const w of tk){const wd=widthAt(out.length);if(wd<20){ok=false;break}const t=line?line+j+w:w;if(mctx.measureText(t).width<=wd){line=t;continue}
-        if(!line){ok=false;break}out.push(line);line=w;const w2=widthAt(out.length);if(w2<20||mctx.measureText(w).width>w2){ok=false;break}}
+      for(let w of tk){for(;;){const wd=widthAt(out.length);if(wd<20){ok=false;break}const t=line?line+j+w:w;if(mctx.measureText(t).width<=wd){line=t;break}
+          if(line){out.push(line);line='';continue}
+          const c=l==='ml'?chopWord(w,wd):null;if(!c){ok=false;break}out.push(c[0]);w=c[1]}
+        if(!ok)break}
       if(ok&&line){if(widthAt(out.length)<20)ok=false;else out.push(line)}
       if(ok){const used=out.length*lh,fullH=yBot-th-start;let top=start;if(centre&&used<=fullH)top=start+(fullH-used)/2;return{fs,lines:out,B:{w:wFull,h:used,off:yBot-(top+used)}}}}
     return{fs:0,lines:[]}};
