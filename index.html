@@ -459,7 +459,7 @@ const fcv=document.createElement('canvas'),mctx=document.createElement('canvas')
 let factDirty=true;
 const FONTS={en:'Fredoka,system-ui,sans-serif',es:'Fredoka,system-ui,sans-serif',it:'Fredoka,system-ui,sans-serif',ja:'"Noto Sans JP","Hiragino Sans",sans-serif',zh:'"Noto Sans SC","PingFang SC",sans-serif',ko:'"Noto Sans KR","Apple SD Gothic Neo",sans-serif',ar:'"Noto Sans Arabic",sans-serif',he:'"Noto Sans Hebrew",sans-serif',hi:'"Noto Sans Devanagari",sans-serif',ml:'"Noto Sans Malayalam",sans-serif'};
 const fontFor=(l,fs)=>'500 '+fs+'px '+FONTS[l];
-function breakLines(text,l,caps){const cjk=l==='ja'||l==='zh',tk=cjk?Array.from(text):text.split(/\s+/).filter(Boolean),j=cjk?'':' ',out=[];let line='',i=0;
+function breakLines(text,l,caps){const cjk=l==='ja'||l==='zh',tk=cjk?cjkToks(text):text.split(/\s+/).filter(Boolean),j=cjk?'':' ',out=[];let line='',i=0;
   for(const w of tk){const t=line?line+j+w:w;if(!line||mctx.measureText(t).width<=caps[i]){line=t;continue}out.push(line);i++;if(i>=caps.length)return null;line=w}
   if(line)out.push(line);return out.length<=caps.length?out:null}
 const SP=.9;// blank space between languages, in lines
@@ -483,12 +483,14 @@ const LABEL={en:'Fun Fact:',es:'Dato curioso:',it:'Curiosità:',ja:'豆知識：
 const factText=li=>{const l=LANGS[li][0],sep=(l==='ja'||l==='zh')?'':' ';return LABEL[l]+sep+(fact[li]||fact[0])};
 function rotateLangs(){const n=Math.floor(performance.now()/5000)%3;if(n===grp)return;grp=n;pick=[0,...others.slice(n*3,n*3+3)];factDirty=true}
 // 2.2: Malayalam words are long, so a word that can't fit a narrow corner may break between letter clusters, with a hyphen
+// 2.3: in Japanese and Chinese, punctuation stays with the character before it, so no line starts with it
+const cjkToks=text=>{const o=[];for(const ch of Array.from(text)){if(o.length&&/[、。，．：；！？」』）】〉》・ー～:,.!?)]/.test(ch))o[o.length-1]+=ch;else o.push(ch)}return o};
 const segG=(typeof Intl!=='undefined'&&Intl.Segmenter)?new Intl.Segmenter('ml',{granularity:'grapheme'}):null;
 function mlClusters(w){const a=segG?Array.from(segG.segment(w),x=>x.segment):Array.from(w),out=[];
   for(const c of a){const p=out.length?out[out.length-1]:'';if(p&&(/^[\u0D00-\u0D03\u0D3B\u0D3C\u0D3E-\u0D4D\u0D57\u0D62\u0D63\u200C\u200D]/.test(c)||/[\u0D4D\u200D]$/.test(p)))out[out.length-1]=p+c;else out.push(c)}return out}
 function chopWord(w,maxW){if(!/[\u0D05-\u0D7F]/.test(w))return null;const cl=mlClusters(w);let best=0;for(let k=3;k<=cl.length-2;k++){if(mctx.measureText(cl.slice(0,k).join('')+'-').width<=maxW)best=k;else break}
   return best?[cl.slice(0,best).join('')+'-',cl.slice(best).join('')]:null}
-function wrapBox(text,l,maxW){const cjk=l==='ja'||l==='zh',tk=cjk?Array.from(text):text.split(/\s+/).filter(Boolean),j=cjk?'':' ',out=[];let line='';
+function wrapBox(text,l,maxW){const cjk=l==='ja'||l==='zh',tk=cjk?cjkToks(text):text.split(/\s+/).filter(Boolean),j=cjk?'':' ',out=[];let line='';
   for(let w of tk){for(;;){const t=line?line+j+w:w;if(!line||mctx.measureText(t).width<=maxW){
     if(!line&&l==='ml'&&mctx.measureText(w).width>maxW){const c=chopWord(w,maxW);if(c){out.push(c[0]);w=c[1];continue}}line=t;break}out.push(line);line=''}}
   if(line)out.push(line);return out}
@@ -512,7 +514,7 @@ function buildFact(){factDirty=false;if(!W)return;fcv.width=Math.max(1,Math.roun
   const obsPlay=[{a:yBot-th,b:yBot+1,half:tw/2}],obsCard=obsPlay.slice();if(cr&&cr.width)obsCard.push({a:cr.top-sr.top-6,b:cr.bottom-sr.top+6,half:cr.width/2+10});
   // 2.1: the card's area, so the gameplay layout can stay when it doesn't touch the card (e.g. landscape on a wide screen)
   const cardBox=cr&&cr.width?{l:cr.left-sr.left-10,r:cr.right-sr.left+10,t:cr.top-sr.top-6,b:cr.bottom-sr.top+6}:null;
-  const fitBottom=(text,l,start,obs,centre)=>{const cjk=l==='ja'||l==='zh',tk=cjk?Array.from(text):text.split(/\s+/).filter(Boolean),j=cjk?'':' ';
+  const fitBottom=(text,l,start,obs,centre)=>{const cjk=l==='ja'||l==='zh',tk=cjk?cjkToks(text):text.split(/\s+/).filter(Boolean),j=cjk?'':' ';
     for(let fs=FS0;fs>=7;fs-=.5){mctx.font=fontFor(l,fs);const lh=fs*LH,out=[];let line='',ok=true;
       const widthAt=k=>{const a=start+k*lh,b=a+lh;if(b>yBot)return -1;let half=0;for(const o of obs)if(b>o.a&&a<o.b)half=Math.max(half,o.half);return W/2-half-pad*1.5};
       for(let w of tk){for(;;){const wd=widthAt(out.length);if(wd<20){ok=false;break}const t=line?line+j+w:w;if(mctx.measureText(t).width<=wd){line=t;break}
@@ -525,10 +527,10 @@ function buildFact(){factDirty=false;if(!W)return;fcv.width=Math.max(1,Math.roun
   // 2.3: each corner can also wrap around the outer orbit: full-width rows near the screen edge, shorter rows beside the circle,
   // which uses the empty space in the corners (most of all when the screen is upright)
   const ccy=g.cy,halfC=(a,b)=>{const d=(a<=ccy&&b>=ccy)?0:Math.min(Math.abs(a-ccy),Math.abs(b-ccy));return d<R?Math.sqrt(R*R-d*d):0};
-  const wrapRows=(text,l,lh,start,widthAt)=>{const cjk=l==='ja'||l==='zh',tk=cjk?Array.from(text):text.split(/\s+/).filter(Boolean),j=cjk?'':' ',out=[];let line='';
-    for(let w of tk){for(;;){const wd=widthAt(start+out.length*lh,lh);if(wd<24)return null;const t=line?line+j+w:w;if(mctx.measureText(t).width<=wd){line=t;break}
+  const wrapRows=(text,l,lh,start,widthAt)=>{const cjk=l==='ja'||l==='zh',tk=cjk?cjkToks(text):text.split(/\s+/).filter(Boolean),j=cjk?'':' ',out=[];let line='';
+    for(let w of tk){for(;;){const wd=widthAt(start+out.length*lh,lh);if(wd<Math.max(24,lh*1.7))return null;const t=line?line+j+w:w;if(mctx.measureText(t).width<=wd){line=t;break}
       if(line){out.push(line);line='';continue}const c=l==='ml'?chopWord(w,wd):null;if(!c)return null;out.push(c[0]);w=c[1]}}
-    if(line){if(widthAt(start+out.length*lh,lh)<24)return null;out.push(line)}return out};
+    if(line){if(widthAt(start+out.length*lh,lh)<Math.max(24,lh*1.7))return null;out.push(line)}return out};
   const shapedTop=(text,l,minFs)=>{const wAt=(a,lh)=>a+lh>ccy-2?-1:W/2-halfC(a,a+lh)-pad*1.5;
     for(let fs=FS0;fs>minFs;fs-=.5){mctx.font=fontFor(l,fs);const lh=fs*LH,out=wrapRows(text,l,lh,pad,wAt);if(out)return{fs,lines:out,B:{w:wFull,h:out.length*lh,off:0}}}return{fs:0,lines:[]}};
   const shapedBot=(text,l,minFs,obs)=>{const wAt=(a,lh)=>{const b=a+lh;if(a<ccy+2||b>yBot+.5)return -1;let half=halfC(a,b);for(const o of obs)if(b>o.a&&a<o.b)half=Math.max(half,o.half);return W/2-half-pad*1.5};
@@ -541,9 +543,10 @@ function buildFact(){factDirty=false;if(!W)return;fcv.width=Math.max(1,Math.roun
     if(bottom){// first the layout used during play
       const U=fitIn(text,l,botUp);if(U.fs>F.fs)F=U;const V=fitBottom(text,l,yTop,obsPlay,true);if(V.fs>F.fs)F=V;const Sb=shapedBot(text,l,F.fs,obsPlay);if(Sb.fs>F.fs)F=Sb;
       // when the replay card shows, keep that same size unless the text would actually run into the card
-      if(cardBox&&F.fs){mctx.font=fontFor(l,F.fs);const lh=F.fs*LH,n=F.lines.length,mw=Math.max(0,...F.lines.map(t=>mctx.measureText(t).width)),bh=F.B.h,bt=H-pad-(F.B.off||0)-bh,y0=bt+Math.max(0,(bh-n*lh)/2),x0=right?W-pad-mw:pad;
-        if(x0<cardBox.r&&x0+mw>cardBox.l&&y0<cardBox.b&&y0+n*lh>cardBox.t)F={fs:0,lines:[]}}
-      if(cardBox&&!F.fs){for(const st of [yTop,cardBox.b]){const V2=fitBottom(text,l,st,obsCard,false);if(V2.fs>F.fs)F=V2}const S2=shapedBot(text,l,F.fs,obsCard);if(S2.fs>F.fs)F=S2}}
+      if(cardBox&&F.fs){mctx.font=fontFor(l,F.fs);const lh=F.fs*LH,n=F.lines.length,bh=F.B.h,bt=H-pad-(F.B.off||0)-bh,y0=bt+Math.max(0,(bh-n*lh)/2);
+        // 2.3: checked line by line, so text that wraps around the orbit keeps its size when the bar sits between the orbits
+        if(F.lines.some((t,i)=>{const mw=mctx.measureText(t).width,x0=right?W-pad-mw:pad,ya=y0+i*lh;return x0<cardBox.r&&x0+mw>cardBox.l&&ya<cardBox.b&&ya+lh>cardBox.t}))F={fs:0,lines:[]}}
+      if(cardBox&&!F.fs){for(const st of [yTop,Math.max(yTop,cardBox.b)]){const V2=fitBottom(text,l,st,obsCard,false);if(V2.fs>F.fs)F=V2}const S2=shapedBot(text,l,F.fs,obsCard);if(S2.fs>F.fs)F=S2}}
     if(!F.fs)return;let fs=F.fs,lines=F.lines;const bw=F.B.w,bh=F.B.h,off=F.B.off||0;
     const lh=fs*LH,x=right?W-pad:pad,bt=bottom?H-pad-off-bh:pad,y0=bt+Math.max(0,(bh-lines.length*lh)/2)+lh/2;// centred in its corner space: top text sits lower, bottom text higher
     fc.font=fontFor(l,fs);fc.direction=rtl?'rtl':'ltr';fc.textBaseline='middle';fc.textAlign=right?'right':'left';
