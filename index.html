@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 2.4 -->
+<!-- Moon Hopper Version 2.5 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -83,10 +83,10 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
   <div id="fact" aria-label="Fun fact"><div id="fa"><div class="in" id="fai"></div></div><div id="fb"><div class="in" id="fbi"></div></div></div>
   <canvas id="cv" aria-label="Game board: a little moon orbiting a big gray moon with a face"></canvas>
   <div id="tm" aria-label="Time">0m 00s 000ms 000µs</div>
-  <div id="card">
-    <h2 id="ct">Moon Hopper</h2>
+  <div id="card" class="mini"><!-- 2.5: the opening Play prompt uses the same small bar, in the same band, as Play again -->
+    <h2 id="ct">Tap to hop!</h2>
     <p id="cp">Tap to hop between orbits. Grab the stars, dodge the rocks.</p>
-    <p class="big" id="cs" hidden></p>
+    <p class="big" id="cs">Grab stars, dodge rocks.</p>
     <p id="ctm" hidden></p>
     <button id="go" type="button">Play</button>
     <span class="keys" id="ck">On a keyboard, press space or the arrow keys.</span>
