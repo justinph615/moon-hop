@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 1.8 -->
+<!-- Moon Hopper Version 1.9 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -491,16 +491,19 @@ function buildFact(){factDirty=false;if(!W)return;fcv.width=Math.max(1,Math.roun
   const fitIn=(text,l,B)=>{let fs=FS0,lines=[];if(B.w<30||B.h<12)return{fs:0,lines};for(;fs>=7;fs-=.5){mctx.font=fontFor(l,fs);lines=wrapBox(text,l,B.w);if(lines.length*fs*LH<=B.h&&lines.every(t=>mctx.measureText(t).width<=B.w))break}return{fs,lines,B}};
   // bottom corners: lines run the full half-width above the timer and narrow beside it, so the text can be taller
   const yTop=g.cy+R,yBot=H-pad,wFull=W/2-pad*1.5,wNar=(W-tw)/2-pad*1.5;
-  const fitBottom=(text,l)=>{const cjk=l==='ja'||l==='zh',tk=cjk?Array.from(text):text.split(/\s+/).filter(Boolean),j=cjk?'':' ';
+  // the replay bar, when it shows, is kept clear too
+  const sr=stage.getBoundingClientRect(),cr=(!card.hidden&&card.classList.contains('mini'))?card.getBoundingClientRect():null;
+  const obs=[{a:yBot-th,b:yBot+1,half:tw/2}];if(cr&&cr.width)obs.push({a:cr.top-sr.top-6,b:cr.bottom-sr.top+6,half:cr.width/2+10});
+  const fitBottom=(text,l,start)=>{const cjk=l==='ja'||l==='zh',tk=cjk?Array.from(text):text.split(/\s+/).filter(Boolean),j=cjk?'':' ';
     for(let fs=FS0;fs>=7;fs-=.5){mctx.font=fontFor(l,fs);const lh=fs*LH,out=[];let line='',ok=true;
-      const widthAt=k=>{const b=yTop+(k+1)*lh;return b>yBot?-1:(b>yBot-th?wNar:wFull)};
+      const widthAt=k=>{const a=start+k*lh,b=a+lh;if(b>yBot)return -1;let half=0;for(const o of obs)if(b>o.a&&a<o.b)half=Math.max(half,o.half);return W/2-half-pad*1.5};
       for(const w of tk){const wd=widthAt(out.length);if(wd<20){ok=false;break}const t=line?line+j+w:w;if(mctx.measureText(t).width<=wd){line=t;continue}
         if(!line){ok=false;break}out.push(line);line=w;const w2=widthAt(out.length);if(w2<20||mctx.measureText(w).width>w2){ok=false;break}}
       if(ok&&line){if(widthAt(out.length)<20)ok=false;else out.push(line)}
-      if(ok){const used=out.length*lh,fullH=yBot-th-yTop,top=used<=fullH?yTop+(fullH-used)/2:yTop;return{fs,lines:out,B:{w:wFull,h:used,off:yBot-(top+used)}}}}
+      if(ok){const used=out.length*lh,fullH=yBot-th-start;let top=start;if(!cr&&used<=fullH)top=start+(fullH-used)/2;return{fs,lines:out,B:{w:wFull,h:used,off:yBot-(top+used)}}}}
     return{fs:0,lines:[]}};
   pick.forEach((li,ci)=>{const l=LANGS[li][0],rtl=LANGS[li][1]==='rtl',text=factText(li),right=ci%2===1,bottom=ci>1;
-    let F=fitIn(text,l,box[bottom?1:0]);if(bottom){const U=fitIn(text,l,botUp);if(U.fs>F.fs)F=U;const V=fitBottom(text,l);if(V.fs>F.fs)F=V}
+    let F=fitIn(text,l,box[bottom?1:0]);if(bottom){if(cr)F={fs:0,lines:[]};else{const U=fitIn(text,l,botUp);if(U.fs>F.fs)F=U}for(const st of cr?[yTop,cr.bottom-sr.top+6]:[yTop]){const V=fitBottom(text,l,st);if(V.fs>F.fs)F=V}}
     if(!F.fs)return;let fs=F.fs,lines=F.lines;const bw=F.B.w,bh=F.B.h,off=F.B.off||0;
     const lh=fs*LH,x=right?W-pad:pad,bt=bottom?H-pad-off-bh:pad,y0=bt+Math.max(0,(bh-lines.length*lh)/2)+lh/2;// centred in its corner space: top text sits lower, bottom text higher
     fc.font=fontFor(l,fs);fc.direction=rtl?'rtl':'ltr';fc.textBaseline='middle';fc.textAlign=right?'right':'left';
@@ -602,7 +605,7 @@ function draw(){
   cx.clearRect(0,0,W,H);
   for(const s of sky){const tw=reduce?.7:.45+.45*Math.sin(performance.now()/900+s.p);cx.globalAlpha=tw;cx.fillStyle='#dfe6ff';cx.beginPath();cx.arc(s.x*W,s.y*H,s.r,0,TAU);cx.fill()}
   if(fact)rotateLangs();if(factDirty)buildFact();
-  {const gg=geo(),ch=card.offsetHeight||40,want=card.classList.contains('mini')?Math.round(Math.min(gg.cy+gg.r[1]+gg.kr*1.3,H-56-ch))+'px':Math.round(gg.cy+gg.P+gg.u*.03+ch/2)+'px';if(card.style.top!==want)card.style.top=want}// start card sits just under the big moon; replay bar just below the outer orbit, above the timer
+  {const gg=geo(),ch=card.offsetHeight||40,want=card.classList.contains('mini')?Math.round(Math.min(gg.cy+gg.r[1]+gg.kr*1.3,H-56-ch))+'px':Math.round(gg.cy+gg.P+gg.u*.03+ch/2)+'px';if(card.style.top!==want){card.style.top=want;factDirty=true}const cs2=(card.hidden?'h':'s')+card.className;if(cs2!==S.cardState){S.cardState=cs2;factDirty=true}}// start card sits just under the big moon; replay bar just below the outer orbit, above the timer
   if(fact&&fcv.width>1){cx.globalAlpha=.95;cx.drawImage(fcv,0,0,W,H)}
   cx.globalAlpha=1;
   if(S.shake>.3)cx.translate(rnd(-S.shake,S.shake),rnd(-S.shake,S.shake));
