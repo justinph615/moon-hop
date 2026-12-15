@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 1.7 -->
+<!-- Moon Hopper Version 1.8 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -51,7 +51,7 @@ h1{margin:0!important;cursor:pointer;color:#f4eedc;text-shadow:0 0 .1em rgba(220
 #go:active{transform:translateY(3px);box-shadow:0 2px 0 #c99a2e}
 button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 #fact{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;pointer-events:none}
-#tm{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);pointer-events:none;font:600 22px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;color:#ffffff;background:rgba(13,18,56,.75);border:1px solid #2a3480;border-radius:12px;padding:7px 12px;white-space:nowrap}
+#tm{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);pointer-events:none;font:600 22px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;color:#ffe44d;background:rgba(13,18,56,.75);border:1px solid #2a3480;border-radius:12px;padding:7px 12px;white-space:nowrap}
 #ctm{margin:-8px 0 16px;color:#f4eedc;font-variant-numeric:tabular-nums}
 #fact [lang=en],#fact [lang=es],#fact [lang=it]{font-family:Fredoka,system-ui,sans-serif}
 #fact [lang=ja]{font-family:"Noto Sans JP","Hiragino Sans",sans-serif}
@@ -487,11 +487,22 @@ function buildFact(){factDirty=false;if(!W)return;fcv.width=Math.max(1,Math.roun
   const botUp={w:W/2-pad*1.5,h:H-pad-(g.cy+R)-th,off:th};
   box.push(topB.w*topB.h>=colW*colH?topB:{w:colW,h:colH,off:0});box.push(botB.w*botB.h>=colW*colH?botB:{w:colW,h:colH,off:0});
   fc.setTransform(dpr,0,0,dpr,0,0);
-  const fitIn=(text,l,B)=>{let fs=Math.min(26,Math.max(12,g.u*.13)),lines=[];if(B.w<30||B.h<12)return{fs:0,lines};for(;fs>=7;fs-=.5){mctx.font=fontFor(l,fs);lines=wrapBox(text,l,B.w);if(lines.length*fs*1.45<=B.h&&lines.every(t=>mctx.measureText(t).width<=B.w))break}return{fs,lines,B}};
+  const LH=1.32,FS0=Math.min(32,Math.max(12,g.u*.16));
+  const fitIn=(text,l,B)=>{let fs=FS0,lines=[];if(B.w<30||B.h<12)return{fs:0,lines};for(;fs>=7;fs-=.5){mctx.font=fontFor(l,fs);lines=wrapBox(text,l,B.w);if(lines.length*fs*LH<=B.h&&lines.every(t=>mctx.measureText(t).width<=B.w))break}return{fs,lines,B}};
+  // bottom corners: lines run the full half-width above the timer and narrow beside it, so the text can be taller
+  const yTop=g.cy+R,yBot=H-pad,wFull=W/2-pad*1.5,wNar=(W-tw)/2-pad*1.5;
+  const fitBottom=(text,l)=>{const cjk=l==='ja'||l==='zh',tk=cjk?Array.from(text):text.split(/\s+/).filter(Boolean),j=cjk?'':' ';
+    for(let fs=FS0;fs>=7;fs-=.5){mctx.font=fontFor(l,fs);const lh=fs*LH,out=[];let line='',ok=true;
+      const widthAt=k=>{const b=yTop+(k+1)*lh;return b>yBot?-1:(b>yBot-th?wNar:wFull)};
+      for(const w of tk){const wd=widthAt(out.length);if(wd<20){ok=false;break}const t=line?line+j+w:w;if(mctx.measureText(t).width<=wd){line=t;continue}
+        if(!line){ok=false;break}out.push(line);line=w;const w2=widthAt(out.length);if(w2<20||mctx.measureText(w).width>w2){ok=false;break}}
+      if(ok&&line){if(widthAt(out.length)<20)ok=false;else out.push(line)}
+      if(ok){const used=out.length*lh,fullH=yBot-th-yTop,top=used<=fullH?yTop+(fullH-used)/2:yTop;return{fs,lines:out,B:{w:wFull,h:used,off:yBot-(top+used)}}}}
+    return{fs:0,lines:[]}};
   pick.forEach((li,ci)=>{const l=LANGS[li][0],rtl=LANGS[li][1]==='rtl',text=factText(li),right=ci%2===1,bottom=ci>1;
-    let F=fitIn(text,l,box[bottom?1:0]);if(bottom){const U=fitIn(text,l,botUp);if(U.fs>F.fs)F=U}
+    let F=fitIn(text,l,box[bottom?1:0]);if(bottom){const U=fitIn(text,l,botUp);if(U.fs>F.fs)F=U;const V=fitBottom(text,l);if(V.fs>F.fs)F=V}
     if(!F.fs)return;let fs=F.fs,lines=F.lines;const bw=F.B.w,bh=F.B.h,off=F.B.off||0;
-    const lh=fs*1.45,x=right?W-pad:pad,bt=bottom?H-pad-off-bh:pad,y0=bt+Math.max(0,(bh-lines.length*lh)/2)+lh/2;// centred in its corner space: top text sits lower, bottom text higher
+    const lh=fs*LH,x=right?W-pad:pad,bt=bottom?H-pad-off-bh:pad,y0=bt+Math.max(0,(bh-lines.length*lh)/2)+lh/2;// centred in its corner space: top text sits lower, bottom text higher
     fc.font=fontFor(l,fs);fc.direction=rtl?'rtl':'ltr';fc.textBaseline='middle';fc.textAlign=right?'right':'left';
     fc.shadowBlur=fs*.35;
     // "Fun Fact:" (in each language) is magenta; the fact itself is off-white
