@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 1.10 -->
+<!-- Moon Hopper Version 2.0 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -564,7 +564,7 @@ function burst(x,y,col,n,sp){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(.3,1)
 function hop(){if(S.mode!=='play')return;S.ring^=1;S.lastHop=S.t;tone(S.ring?520:390,.12,'triangle',.1,S.ring?700:300)}
 
 let gameNo=0;
-function over(hit){const myGame=gameNo;tAcc=performance.now()-tStart;tRun=false;tmEl.textContent=fmtT(tAcc);S.mode='over';S.trail=[];S.overAt=performance.now();S.tearDone=false;S.tearFrom=null;S.evapAt=0;S.shake=reduce?0:14;const g=geo(),m=pos(g,0,S.ang,g.r[0]+(g.r[1]-g.r[0])*S.rf);if(hit){const p=pos(g,hit.ring,hit.a),x=(p[0]+m[0])/2,y=(p[1]+m[1])/2;S.rocks=S.rocks.filter(k=>k!==hit);shatter(x,y,g);burst(x,y,'#f4eedc',18,g.u*.9);burst(x,y,'#ff5d73',10,g.u*.8)}tone(180,.45,'sawtooth',.12,60);
+function over(hit){const myGame=gameNo;tAcc=performance.now()-tStart;tRun=false;tmEl.textContent=fmtT(tAcc);S.mode='over';S.trail=[];S.overAt=performance.now();S.tearDone=false;S.tearFrom=null;S.tearEnd=0;S.tearRun=0;S.evapAt=0;S.shake=reduce?0:14;const g=geo(),m=pos(g,0,S.ang,g.r[0]+(g.r[1]-g.r[0])*S.rf);if(hit){const p=pos(g,hit.ring,hit.a),x=(p[0]+m[0])/2,y=(p[1]+m[1])/2;S.rocks=S.rocks.filter(k=>k!==hit);shatter(x,y,g);burst(x,y,'#f4eedc',18,g.u*.9);burst(x,y,'#ff5d73',10,g.u*.8)}tone(180,.45,'sawtooth',.12,60);
   const nb=S.score>S.best;if(nb){S.best=S.score;save();bestEl.textContent=S.best}
   setTimeout(()=>{if(myGame!==gameNo||S.mode!=='over')return;ct.textContent=nb&&S.score>0?'New best!':'Bonkers!';cp.textContent=nb&&S.score>0?'Your moon set a new record.':'Your moon hit a rock. Best so far: '+S.best+'.';cs.hidden=false;cs.textContent='You scored '+S.score+(S.score===1?' star!':' stars!');go.textContent='Play again';ck.textContent='Tap, or press space, to try again.';card.classList.add('mini');card.hidden=false;ctm.hidden=false;ctm.textContent='Time: '+fmtT(tAcc);go.focus({preventScroll:true})},5000)}
 
@@ -662,30 +662,36 @@ function draw(){
     const sg=cx.createRadialGradient(p[0],p[1],0,p[0],p[1],g.sr*2.2);sg.addColorStop(0,'rgba(255,209,102,.5)');sg.addColorStop(1,'rgba(255,209,102,0)');cx.fillStyle=sg;cx.beginPath();cx.arc(p[0],p[1],g.sr*2.2,0,TAU);cx.fill();
     starPath(p[0],p[1],g.sr*sc,t*.8);cx.fillStyle='#ffd166';cx.fill();cx.lineWidth=g.u*.008;cx.strokeStyle='#fff2c4';cx.stroke()}
   // tear: 3 s after the crash a tear wells up at the outer corner of the moon's own left eye (on the right as you look),
-  // runs down the cheek leaving a faint wet trail, leaves the face, slowly turns to point at the star and floats to it;
-  // when it touches, the star turns tear-blue and evaporates
+  // runs down the cheek leaving a wet streak, leaves the face spinning slowly and floats straight into the star without stopping;
+  // as it sinks in, the star turns tear-blue and evaporates; the streak stays on the cheek a few seconds longer, then dries
   if(S.mode==='over'&&!S.tearDone){const P=g.P,s2=(performance.now()-S.overAt)/1000-3;
     if(s2>0){const sm=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)},
       ax=g.cx+P*.52,ay=g.cy-P*.04,bx=g.cx+P*.66,by=g.cy+P*.3,xE=g.cx+P*.6,yE=g.cy+P*.8,// start at the eye corner, bend along the cheek, leave at the moon's edge
       path=u=>{const v=1-u;return[v*v*ax+2*v*u*bx+u*u*xE,v*v*ay+2*v*u*by+u*u*yE]};
-      let x=ax,y=ay,al=1,D=P*.06,rot=0,st=1,run=0,trail=1;
+      let x=ax,y=ay,al=1,D=P*.06,rot=0,st=1,run=0;
       if(s2<1.1){al=sm(s2/1.1);D*=.55+.45*sm(s2/1.1)}// wells up
       else if(s2<4){run=sm((s2-1.1)/2.9);[x,y]=path(run);st=1+.18*Math.sin(Math.PI*run)}// runs down the cheek
-      else{run=1;if(S.tearFrom===null)S.tearFrom=S.star?{ring:S.star.ring,a:S.star.a}:false;const e=s2-4;trail=1-sm(e/2.5);
-        if(S.tearFrom){const tp=pos(g,S.tearFrom.ring,S.tearFrom.a),dist=Math.hypot(tp[0]-xE,tp[1]-yE),dur=Math.max(3.5,dist/(P*.4)),u=Math.min(1,e/dur),k=sm(u),ux=(xE-tp[0])/(dist||1),uy=(yE-tp[1])/(dist||1),cxp=tp[0]+ux*(g.sr*.85+D),cyp=tp[1]+uy*(g.sr*.85+D);
-          x=xE+(cxp-xE)*k+Math.sin(e*2)*P*.03*Math.sin(Math.PI*u);y=yE+(cyp-yE)*k;
-          // turn slowly so the round end leads toward the star and the tip trails behind
-          let want=Math.atan2(tp[1]-y,tp[0]-x)-Math.PI/2;want=Math.atan2(Math.sin(want),Math.cos(want));rot=want*sm(e/1.8);
-          if(u>=1){const c=(e-dur)/1.1;// touching: the tear soaks into the star, which turns tear-blue from the touch point
-            if(c<1&&S.star){const f=sm(c),sp=pos(g,S.star.ring,S.star.a),rr=g.sr*2.2*f+1;cx.save();starPath(sp[0],sp[1],g.sr*1.1,t*.8);cx.clip();
+      else{run=1;if(S.tearFrom===null)S.tearFrom=S.star?{ring:S.star.ring,a:S.star.a}:false;const e=s2-4;
+        if(S.tearFrom){const tp=pos(g,S.tearFrom.ring,S.tearFrom.a),dist=Math.hypot(tp[0]-xE,tp[1]-yE),dur=Math.max(3.2,dist/(P*.42)),ux=(xE-tp[0])/(dist||1),uy=(yE-tp[1])/(dist||1),cxp=tp[0]+ux*g.sr*.6,cyp=tp[1]+uy*g.sr*.6,
+            // easing: starts gently, then keeps a steady speed all the way in, so it never stops at the star
+            ea=.3,ec=1/(2*ea-ea*ea),ease=v=>v<ea?ec*v*v:ec*(ea*ea+2*ea*(v-ea)),u=Math.min(1,e/dur),k=ease(u);
+          rot=e*1.7;// spins slowly and steadily from the moment it leaves the face
+          if(u<1){x=xE+(cxp-xE)*k+Math.sin(e*2)*P*.03*Math.sin(Math.PI*u);y=yE+(cyp-yE)*k}
+          else{const sp1=ec*2*ea*Math.hypot(cxp-xE,cyp-yE)/dur,tt=Math.min(1.1,Math.max(.45,g.sr*.6/(sp1||1))),c=(e-dur)/tt;// same speed as it arrived// touching: it keeps gliding into the star's middle as it soaks in, and the star turns tear-blue
+            if(c<1&&S.star){const f=sm(c),sp=pos(g,S.star.ring,S.star.a),rr=g.sr*2.2*f+1;x=cxp+(tp[0]-cxp)*c;y=cyp+(tp[1]-cyp)*c;
+              cx.save();starPath(sp[0],sp[1],g.sr*1.1,t*.8);cx.clip();
               const bg=cx.createRadialGradient(cxp,cyp,0,cxp,cyp,rr);bg.addColorStop(0,'rgba(150,198,242,.95)');bg.addColorStop(.7,'rgba(110,165,225,.9)');bg.addColorStop(1,'rgba(110,165,225,0)');cx.fillStyle=bg;cx.fillRect(sp[0]-g.sr*1.2,sp[1]-g.sr*1.2,g.sr*2.4,g.sr*2.4);cx.restore();
               al=1-f;D*=1-.6*f}
-            else{S.tearDone=true;S.star=null;evaporate(tp[0],tp[1],g)}}}
-        else{x=xE;y=yE+e*P*.2;al=1-sm(e/3);if(e>3)S.tearDone=true}}
-      // faint wet trail on the cheek behind the tear, fading once it has left
-      if(run>.02&&trail>0){cx.save();cx.lineCap='round';cx.strokeStyle='rgba(205,228,250,'+(.22*trail)+')';cx.lineWidth=P*.035;cx.beginPath();for(let q=0;q<=20;q++){const [px,py]=path(run*q/20);q?cx.lineTo(px,py):cx.moveTo(px,py)}cx.stroke();
-        cx.strokeStyle='rgba(255,255,255,'+(.18*trail)+')';cx.lineWidth=P*.01;cx.stroke();cx.restore()}
+            else{S.tearDone=true;S.tearEnd=performance.now();S.star=null;evaporate(tp[0],tp[1],g)}}}
+        else{x=xE;y=yE+e*P*.2;rot=e*1.7;al=1-sm(e/3);if(e>3){S.tearDone=true;S.tearEnd=performance.now()}}}
+      S.tearRun=run;
       if(!S.tearDone)drawTear(x,y,D,al,rot,st)}}
+  // the wet streak on the cheek stays until a few seconds after the star vanishes, then dries away
+  if(S.mode==='over'&&S.tearRun>.02){const P=g.P,dry=S.tearEnd?(performance.now()-S.tearEnd)/1000:0,tr=dry<3?1:Math.max(0,1-(dry-3)/2);
+    if(tr>0){const ax=g.cx+P*.52,ay=g.cy-P*.04,bx=g.cx+P*.66,by=g.cy+P*.3,xE=g.cx+P*.6,yE=g.cy+P*.8,run=S.tearRun;
+      cx.save();cx.lineCap='round';cx.strokeStyle='rgba(205,228,250,'+(.24*tr)+')';cx.lineWidth=P*.035;cx.beginPath();
+      for(let q=0;q<=20;q++){const u=run*q/20,v=1-u,px=v*v*ax+2*v*u*bx+u*u*xE,py=v*v*ay+2*v*u*by+u*u*yE;q?cx.lineTo(px,py):cx.moveTo(px,py)}cx.stroke();
+      cx.strokeStyle='rgba(255,255,255,'+(.2*tr)+')';cx.lineWidth=P*.01;cx.stroke();cx.restore()}}
   if(S.evapAt){const f=(performance.now()-S.evapAt)/700;if(f<1){const [ex,ey]=S.evapXY,r=g.sr*(1+f*1.6),hg=cx.createRadialGradient(ex,ey,0,ex,ey,r);hg.addColorStop(0,'rgba(235,245,255,'+(.45*(1-f))+')');hg.addColorStop(1,'rgba(235,245,255,0)');cx.fillStyle=hg;cx.beginPath();cx.arc(ex,ey,r,0,TAU);cx.fill()}else S.evapAt=0}
   // rocks
   for(const k of S.rocks){const p=pos(g,k.ring,k.a),age=t-k.born,end=k.life-age;
