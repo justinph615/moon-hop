@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 1.9 -->
+<!-- Moon Hopper Version 1.10 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -586,9 +586,20 @@ function stepParts(dt){for(const p of S.parts){p.age+=dt;if(p.linger){const k=Ma
 function starPath(x,y,r,rot){cx.beginPath();for(let i=0;i<10;i++){const a=rot+i*Math.PI/5-Math.PI/2,rr=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}cx.closePath()}
 
 // tear drop shape: rounded bottom, pointed top, see-through light blue with a shine
-function drawTear(x,y,d,al){cx.save();cx.globalAlpha=al*.85;const gr=cx.createRadialGradient(x-d*.3,y-d*.1,d*.1,x,y+d*.2,d*1.2);gr.addColorStop(0,'rgba(225,242,255,.95)');gr.addColorStop(.5,'rgba(140,190,240,.85)');gr.addColorStop(1,'rgba(70,125,195,.9)');
-  cx.fillStyle=gr;cx.beginPath();cx.moveTo(x,y-d*1.7);cx.bezierCurveTo(x+d*.35,y-d*.9,x+d,y-d*.2,x+d,y+d*.35);cx.arc(x,y+d*.35,d,0,Math.PI);cx.bezierCurveTo(x-d,y-d*.2,x-d*.35,y-d*.9,x,y-d*1.7);cx.fill();
-  cx.strokeStyle='rgba(60,105,165,.55)';cx.lineWidth=Math.max(1,d*.12);cx.stroke();cx.fillStyle='rgba(255,255,255,.85)';cx.beginPath();cx.ellipse(x-d*.38,y+d*.05,d*.17,d*.3,-.4,0,TAU);cx.fill();cx.restore()}
+function drawTear(x,y,d,al,rot,st){// a glassy tear: (x,y) is the middle of its round end; rot turns it (0 = tip up); st stretches it a little while it runs
+  cx.save();cx.translate(x,y);cx.rotate(rot||0);cx.scale(1/Math.sqrt(st||1),st||1);cx.globalAlpha=al;
+  const tear=()=>{cx.beginPath();cx.moveTo(0,-d*2.05);cx.bezierCurveTo(d*.3,-d*1.3,d,-d*.6,d,0);cx.arc(0,0,d,0,Math.PI);cx.bezierCurveTo(-d,-d*.6,-d*.3,-d*1.3,0,-d*2.05);cx.closePath()};
+  // body: clear in the middle, deeper blue at the rim, like water bending the light
+  const gr=cx.createRadialGradient(-d*.15,-d*.35,d*.05,0,-d*.2,d*1.45);gr.addColorStop(0,'rgba(235,246,255,.35)');gr.addColorStop(.55,'rgba(150,195,240,.45)');gr.addColorStop(.85,'rgba(85,140,205,.75)');gr.addColorStop(1,'rgba(55,105,175,.9)');
+  tear();cx.fillStyle=gr;cx.fill();
+  // light gathered in the round end, as a real drop focuses it
+  const fg=cx.createRadialGradient(d*.1,d*.45,0,d*.1,d*.45,d*.7);fg.addColorStop(0,'rgba(225,240,255,.6)');fg.addColorStop(1,'rgba(225,240,255,0)');cx.fillStyle=fg;tear();cx.fill();
+  cx.strokeStyle='rgba(45,90,155,.55)';cx.lineWidth=Math.max(.8,d*.09);tear();cx.stroke();
+  // bright window highlight, a thin rim glint, and a tiny second sparkle
+  cx.fillStyle='rgba(255,255,255,.92)';cx.beginPath();cx.ellipse(-d*.4,-d*.25,d*.13,d*.3,-.35,0,TAU);cx.fill();
+  cx.strokeStyle='rgba(255,255,255,.45)';cx.lineWidth=Math.max(.6,d*.07);cx.beginPath();cx.arc(0,0,d*.78,.25*Math.PI,.75*Math.PI);cx.stroke();
+  cx.fillStyle='rgba(255,255,255,.8)';cx.beginPath();cx.arc(d*.42,d*.38,d*.09,0,TAU);cx.fill();
+  cx.restore()}
 // the star evaporates: wisps of pale mist and gold rise and fade, with a soft glow
 function evaporate(x,y,g){S.evapAt=performance.now();S.evapXY=[x,y];
   tone(620,.07,'sine',.11,120);// small pop
@@ -650,22 +661,31 @@ function draw(){
   if(S.star){const p=pos(g,S.star.ring,S.star.a),age=t-S.star.born,sc=Math.min(1,age*4)*(1+.08*Math.sin(t*6));
     const sg=cx.createRadialGradient(p[0],p[1],0,p[0],p[1],g.sr*2.2);sg.addColorStop(0,'rgba(255,209,102,.5)');sg.addColorStop(1,'rgba(255,209,102,0)');cx.fillStyle=sg;cx.beginPath();cx.arc(p[0],p[1],g.sr*2.2,0,TAU);cx.fill();
     starPath(p[0],p[1],g.sr*sc,t*.8);cx.fillStyle='#ffd166';cx.fill();cx.lineWidth=g.u*.008;cx.strokeStyle='#fff2c4';cx.stroke()}
-  // tear: 3 s after the crash a tear wells up under the moon's own left eye (on the right as you look),
-  // rolls down the cheek, leaves the moon and floats slowly to the star; when it touches, the star evaporates
+  // tear: 3 s after the crash a tear wells up at the outer corner of the moon's own left eye (on the right as you look),
+  // runs down the cheek leaving a faint wet trail, leaves the face, slowly turns to point at the star and floats to it;
+  // when it touches, the star turns tear-blue and evaporates
   if(S.mode==='over'&&!S.tearDone){const P=g.P,s2=(performance.now()-S.overAt)/1000-3;
-    if(s2>0){const sm=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)},x0=g.cx+P*.34,yA=g.cy+P*.12,yE=g.cy+P*.97;let x=x0,y=yA,al=1,D=P*.065;
-      if(s2<.9){al=sm(s2/.9)}
-      else if(s2<3.6){y=yA+(yE-yA)*sm((s2-.9)/2.7)}
-      else{if(S.tearFrom===null)S.tearFrom=S.star?{ring:S.star.ring,a:S.star.a}:false;const e=s2-3.6;
-        if(S.tearFrom){const tp=pos(g,S.tearFrom.ring,S.tearFrom.a),dist=Math.hypot(tp[0]-x0,tp[1]-yE),dur=Math.max(3.5,dist/(P*.4)),u=Math.min(1,e/dur),k=sm(u),ux=(x0-tp[0])/(dist||1),uy=(yE-tp[1])/(dist||1),cxp=tp[0]+ux*g.sr*.85,cyp=tp[1]+uy*g.sr*.85;
-          x=x0+(cxp-x0)*k+Math.sin(e*2)*P*.04*Math.sin(Math.PI*u);y=yE+(cyp-yE)*k;
+    if(s2>0){const sm=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)},
+      ax=g.cx+P*.52,ay=g.cy-P*.04,bx=g.cx+P*.66,by=g.cy+P*.3,xE=g.cx+P*.6,yE=g.cy+P*.8,// start at the eye corner, bend along the cheek, leave at the moon's edge
+      path=u=>{const v=1-u;return[v*v*ax+2*v*u*bx+u*u*xE,v*v*ay+2*v*u*by+u*u*yE]};
+      let x=ax,y=ay,al=1,D=P*.06,rot=0,st=1,run=0,trail=1;
+      if(s2<1.1){al=sm(s2/1.1);D*=.55+.45*sm(s2/1.1)}// wells up
+      else if(s2<4){run=sm((s2-1.1)/2.9);[x,y]=path(run);st=1+.18*Math.sin(Math.PI*run)}// runs down the cheek
+      else{run=1;if(S.tearFrom===null)S.tearFrom=S.star?{ring:S.star.ring,a:S.star.a}:false;const e=s2-4;trail=1-sm(e/2.5);
+        if(S.tearFrom){const tp=pos(g,S.tearFrom.ring,S.tearFrom.a),dist=Math.hypot(tp[0]-xE,tp[1]-yE),dur=Math.max(3.5,dist/(P*.4)),u=Math.min(1,e/dur),k=sm(u),ux=(xE-tp[0])/(dist||1),uy=(yE-tp[1])/(dist||1),cxp=tp[0]+ux*(g.sr*.85+D),cyp=tp[1]+uy*(g.sr*.85+D);
+          x=xE+(cxp-xE)*k+Math.sin(e*2)*P*.03*Math.sin(Math.PI*u);y=yE+(cyp-yE)*k;
+          // turn slowly so the round end leads toward the star and the tip trails behind
+          let want=Math.atan2(tp[1]-y,tp[0]-x)-Math.PI/2;want=Math.atan2(Math.sin(want),Math.cos(want));rot=want*sm(e/1.8);
           if(u>=1){const c=(e-dur)/1.1;// touching: the tear soaks into the star, which turns tear-blue from the touch point
             if(c<1&&S.star){const f=sm(c),sp=pos(g,S.star.ring,S.star.a),rr=g.sr*2.2*f+1;cx.save();starPath(sp[0],sp[1],g.sr*1.1,t*.8);cx.clip();
               const bg=cx.createRadialGradient(cxp,cyp,0,cxp,cyp,rr);bg.addColorStop(0,'rgba(150,198,242,.95)');bg.addColorStop(.7,'rgba(110,165,225,.9)');bg.addColorStop(1,'rgba(110,165,225,0)');cx.fillStyle=bg;cx.fillRect(sp[0]-g.sr*1.2,sp[1]-g.sr*1.2,g.sr*2.4,g.sr*2.4);cx.restore();
               al=1-f;D*=1-.6*f}
             else{S.tearDone=true;S.star=null;evaporate(tp[0],tp[1],g)}}}
-        else{y=yE+e*P*.2;al=1-sm(e/3);if(e>3)S.tearDone=true}}
-      if(!S.tearDone)drawTear(x,y,D,al)}}
+        else{x=xE;y=yE+e*P*.2;al=1-sm(e/3);if(e>3)S.tearDone=true}}
+      // faint wet trail on the cheek behind the tear, fading once it has left
+      if(run>.02&&trail>0){cx.save();cx.lineCap='round';cx.strokeStyle='rgba(205,228,250,'+(.22*trail)+')';cx.lineWidth=P*.035;cx.beginPath();for(let q=0;q<=20;q++){const [px,py]=path(run*q/20);q?cx.lineTo(px,py):cx.moveTo(px,py)}cx.stroke();
+        cx.strokeStyle='rgba(255,255,255,'+(.18*trail)+')';cx.lineWidth=P*.01;cx.stroke();cx.restore()}
+      if(!S.tearDone)drawTear(x,y,D,al,rot,st)}}
   if(S.evapAt){const f=(performance.now()-S.evapAt)/700;if(f<1){const [ex,ey]=S.evapXY,r=g.sr*(1+f*1.6),hg=cx.createRadialGradient(ex,ey,0,ex,ey,r);hg.addColorStop(0,'rgba(235,245,255,'+(.45*(1-f))+')');hg.addColorStop(1,'rgba(235,245,255,0)');cx.fillStyle=hg;cx.beginPath();cx.arc(ex,ey,r,0,TAU);cx.fill()}else S.evapAt=0}
   // rocks
   for(const k of S.rocks){const p=pos(g,k.ring,k.a),age=t-k.born,end=k.life-age;
