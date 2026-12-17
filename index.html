@@ -32,7 +32,8 @@ h1{margin:0 auto 0 0;font-size:clamp(24px,5vw,34px);line-height:1.05;font-weight
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 32px));text-align:center;background:rgba(13,18,56,.9);border:1px solid #2f3a8c;border-radius:22px;padding:22px 20px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 #card[hidden]{display:none!important}
-#card.mini{bottom:auto;transform:translateX(-50%);width:auto;max-width:calc(100% - 24px);display:grid;grid-template-columns:auto auto;align-items:center;column-gap:18px;text-align:left;padding:6px 6px 6px 12px;border-radius:12px;background:rgba(0,0,0,.6);border-color:transparent;box-shadow:none}/* 2.6: never an outline, on any screen shape */
+#card.mini{bottom:auto;transform:translateX(-50%);width:auto;max-width:calc(100% - 24px);display:grid;grid-template-columns:auto auto;align-items:center;column-gap:18px;text-align:left;padding:6px 6px 6px 12px;border-radius:12px;background:transparent;border-color:transparent;box-shadow:none}/* 2.6: never an outline or box, on any screen shape */
+#card.mini h2,#card.mini #cs{text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.9),0 0 12px rgba(0,0,0,.7)}
 #card.mini h2{font-size:13px;margin:0;white-space:nowrap;grid-column:1}
 #card.mini #cs{grid-column:1;font-size:12px;font-weight:600;white-space:nowrap}
 #card.mini #go{grid-column:2;grid-row:1/span 2}
@@ -437,8 +438,8 @@ const bright=Array.from({length:13},()=>({x:Math.random(),y:Math.random(),r:rnd(
 let bgc=null,bgKey='';
 function skyBack(){const k=W+'x'+H+'x'+dpr;if(bgc&&bgKey===k)return bgc;bgKey=k;bgc=bgc||document.createElement('canvas');bgc.width=Math.max(1,Math.round(W*dpr));bgc.height=Math.max(1,Math.round(H*dpr));
   const b=bgc.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0);const m=Math.max(W,H);
-  let gr=b.createRadialGradient(W/2,H/2,0,W/2,H/2,m*.75);gr.addColorStop(0,'#0a0f2e');gr.addColorStop(.55,'#04061a');gr.addColorStop(1,'#000');b.fillStyle=gr;b.fillRect(0,0,W,H);
-  for(const [x,y,sz,c,a] of [[.16,.2,.5,'120,60,180',.17],[.86,.78,.55,'40,120,180',.15],[.74,.12,.35,'170,60,130',.12],[.25,.85,.4,'60,80,190',.12]]){const g2=b.createRadialGradient(x*W,y*H,0,x*W,y*H,sz*m);g2.addColorStop(0,'rgba('+c+','+a+')');g2.addColorStop(1,'rgba('+c+',0)');b.fillStyle=g2;b.fillRect(0,0,W,H)}
+  let gr=b.createRadialGradient(W/2,H/2,0,W/2,H/2,m*.75);gr.addColorStop(0,'#070a24');gr.addColorStop(.55,'#020311');gr.addColorStop(1,'#000');b.fillStyle=gr;b.fillRect(0,0,W,H);
+  for(const [x,y,sz,c,a] of [[.16,.2,.45,'120,60,180',.1],[.86,.78,.5,'40,120,180',.09],[.74,.12,.3,'170,60,130',.07],[.25,.85,.35,'60,80,190',.07]]){const g2=b.createRadialGradient(x*W,y*H,0,x*W,y*H,sz*m);g2.addColorStop(0,'rgba('+c+','+a+')');g2.addColorStop(1,'rgba('+c+',0)');b.fillStyle=g2;b.fillRect(0,0,W,H)}
   const n=Math.round(W*H/1500);b.fillStyle='#c9d4ff';for(let i=0;i<n;i++){b.globalAlpha=rnd(.12,.5);const d=rnd(.35,.9);b.fillRect(Math.random()*W,Math.random()*H,d,d)}b.globalAlpha=1;return bgc}
 // 2.6: the bar's top line (Tap to hop!, Bonkers!, Nice job! ...) is spread out to the width of the line under it, like justified text
 const rg=document.createRange();
@@ -446,7 +447,7 @@ function stretchTitle(){if(card.hidden||!card.classList.contains('mini')||cs.hid
   const fs=parseFloat(getComputedStyle(ct).fontSize)||13,key=ct.textContent+'|'+cs.textContent+'|'+fs+'|'+getComputedStyle(cs).fontSize;if(ct._sk===key)return;ct._sk=key;
   ct.style.letterSpacing='0px';ct.style.wordSpacing='0px';rg.selectNodeContents(ct);const w=rg.getBoundingClientRect().width;rg.selectNodeContents(cs);const target=rg.getBoundingClientRect().width;
   const txt=ct.textContent,n=Array.from(txt).length,gaps=(txt.match(/ /g)||[]).length,extra=target-w-1;if(!(extra>0)||n<2)return;
-  const ls=Math.min(extra/n,fs*.22),ws=gaps?Math.min((extra-ls*n)/gaps,fs*1.1):0;ct.style.letterSpacing=ls.toFixed(2)+'px';if(ws>0)ct.style.wordSpacing=ws.toFixed(2)+'px';factDirty=true}
+  const unit=extra/(n+3*gaps),ls=Math.min(unit,fs*.35),ws=gaps?Math.min(unit*3,fs*.9):0;ct.style.letterSpacing=ls.toFixed(2)+'px';if(ws>0)ct.style.wordSpacing=ws.toFixed(2)+'px';factDirty=true}
 function drawSky(){const now=performance.now()/1000;cx.drawImage(skyBack(),0,0,W,H);cx.fillStyle='#dfe6ff';
   for(const s of sky){const dx=reduce?0:now*(1.5+9*s.z*s.z)/Math.max(1,W),x=((s.x-dx)%1+1)%1,tw=reduce?.7:.42+.42*Math.sin(now*s.f+s.p);cx.globalAlpha=tw*(.3+.7*s.z);cx.beginPath();cx.arc(x*W,s.y*H,s.r,0,TAU);cx.fill()}
   for(const s of bright){const fl=reduce?.85:Math.max(.15,.55+.28*Math.sin(now*s.f+s.p)+.17*Math.sin(now*s.f*3.3+s.p*2.1)),X=s.x*W,Y=s.y*H,R=s.r*(.75+.45*fl);
@@ -824,7 +825,7 @@ cx.fillStyle=p.col;cx.beginPath();
     cx.beginPath();cx.arc(g.cx,g.cy,rm+lw/2,A1,A2,true);// 2.3: band hugs the straight box
     cx.arc(g.cx+rm*Math.cos(A2),g.cy+rm*Math.sin(A2),lw/2,A2,A2-Math.PI,true);
     cx.arc(g.cx,g.cy,rm-lw/2,A2,A1,false);cx.arc(g.cx+rm*Math.cos(A1),g.cy+rm*Math.sin(A1),lw/2,A1+Math.PI,A1,true);cx.closePath();
-    cx.fillStyle='rgba(0,0,0,.6)';cx.fill()}// 2.4: no outline, now that everything sits inside
+    const bg=cx.createRadialGradient(g.cx,g.cy+rm,0,g.cx,g.cy+rm,Math.max(cw*.7,lw));bg.addColorStop(0,'rgba(0,0,8,.45)');bg.addColorStop(1,'rgba(0,0,8,0)');cx.fillStyle=bg;cx.fill()}// 2.4: no outline; 2.6: only a soft shade that fades out, so no box shows against the sky
 }
 
 let last=0;
