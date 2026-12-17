@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 2.5 -->
+<!-- Moon Hopper Version 2.6 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -32,12 +32,12 @@ h1{margin:0 auto 0 0;font-size:clamp(24px,5vw,34px);line-height:1.05;font-weight
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 32px));text-align:center;background:rgba(13,18,56,.9);border:1px solid #2f3a8c;border-radius:22px;padding:22px 20px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 #card[hidden]{display:none!important}
-#card.mini{bottom:auto;transform:translateX(-50%);width:auto;max-width:calc(100% - 24px);display:grid;grid-template-columns:auto auto;align-items:center;column-gap:18px;text-align:left;padding:6px 6px 6px 12px;border-radius:12px;background:rgba(0,0,0,.6)}
+#card.mini{bottom:auto;transform:translateX(-50%);width:auto;max-width:calc(100% - 24px);display:grid;grid-template-columns:auto auto;align-items:center;column-gap:18px;text-align:left;padding:6px 6px 6px 12px;border-radius:12px;background:rgba(0,0,0,.6);border-color:transparent;box-shadow:none}/* 2.6: never an outline, on any screen shape */
 #card.mini h2{font-size:13px;margin:0;white-space:nowrap;grid-column:1}
 #card.mini #cs{grid-column:1;font-size:12px;font-weight:600;white-space:nowrap}
 #card.mini #go{grid-column:2;grid-row:1/span 2}
 #card.mini #cp,#card.mini #ctm,#card.mini .keys{display:none}
-#card.mini #go{font-size:13px;min-height:32px;padding:0 11px;border-radius:10px;box-shadow:0 2px 0 #c99a2e;white-space:nowrap}
+#card.mini #go{font-size:13px;min-height:32px;padding:0 11px;border-radius:10px;box-shadow:0 3px 0 rgba(168,116,26,.85),0 6px 10px rgba(0,0,0,.45),inset 0 2px 1px rgba(255,255,255,.55),inset 0 -3px 4px rgba(140,88,8,.3);white-space:nowrap}
 /* 2.2: when it fits, the replay bar sits between the two dashed orbits, on a curved backing drawn on the canvas.
    2.3: its text is straight and grows (--rf) to fill the band */
 #card.mini.ring{background:transparent;border-color:transparent;box-shadow:none;column-gap:calc(var(--rf,13px) * 1.4)}
@@ -45,17 +45,18 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #card.mini.ring #cs{font-size:var(--rf,13px)}
 #card.mini.ring #go{font-size:calc(var(--rf,13px) * 1.1);min-height:calc(var(--rf,13px) * 2.5);padding:0 calc(var(--rf,13px) * .9);transform:translateY(var(--dyR,0px))}
 #card.mini.ring #go:active{transform:translateY(calc(var(--dyR,0px) + 3px))}
+#card.mini #go:active{box-shadow:0 0 0 rgba(168,116,26,.85),0 2px 4px rgba(0,0,0,.45),inset 0 2px 3px rgba(140,88,8,.35)}
 #card.mini.ring h2,#card.mini.ring #cs{transform:translateY(var(--dyL,0px))}
 #card:not(.mini){width:min(290px,calc(100% - 24px));padding:14px 10px 14px 16px;border-radius:14px;background:rgba(13,18,56,.6);display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;text-align:left}
 #card:not(.mini) h2{display:none}
 #card:not(.mini) #cp{grid-column:1;margin:0;font-size:16px;line-height:1.25}
 #card:not(.mini) #go{grid-column:2;grid-row:1}
-#card:not(.mini) #go{font-size:15px;min-height:42px;padding:0 16px;border-radius:10px;box-shadow:0 2px 0 #c99a2e}
+#card:not(.mini) #go{font-size:15px;min-height:42px;padding:0 16px;border-radius:10px;box-shadow:0 3px 0 rgba(168,116,26,.85),0 6px 10px rgba(0,0,0,.45),inset 0 2px 1px rgba(255,255,255,.55),inset 0 -3px 4px rgba(140,88,8,.3)}
 h1{margin:0!important;cursor:pointer;color:#f4eedc;text-shadow:0 0 .1em rgba(220,225,240,.32),0 0 .28em rgba(170,180,210,.18)}h1 .o{position:relative;display:inline-block}#shot{margin:0 auto;display:flex;align-items:center;justify-content:center;color:#a9b3e0;background:#161d55;border:1px solid #2a3480;border-radius:12px;width:44px;height:44px;padding:0;cursor:pointer;flex:0 0 auto}#shot svg{width:24px;height:24px}@media (max-width:420px){header{gap:8px!important;padding-left:12px!important;padding-right:12px!important}#shot{width:38px;height:38px}#snd{padding:0 9px!important}}#shotview{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}#shotview[hidden]{display:none}#shotview img{max-width:100%;max-height:70vh;border-radius:12px;border:1px solid #2f3a8c;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}#shotview p{margin:0;color:#a9b3e0;font-size:14px;text-align:center}#shotview .row{display:flex;gap:10px}#shotview button{font:600 15px Fredoka,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:10px;border:0;cursor:pointer}#shotsave{background:#ffd166;color:#241a00}#shotclose{background:#161d55;color:#f4eedc;border:1px solid #2a3480!important}h1 .o i{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:rgba(150,153,163,.5);box-shadow:inset .012em .012em 0 rgba(90,93,102,.45);pointer-events:none}
 #card h2{margin:0 0 4px;font-size:24px;line-height:1.05;color:var(--ink)}
 #card p{margin:0 0 12px;color:var(--soft);font-size:14px}
 #card .big{font-size:48px;font-weight:700;color:var(--gold);margin:0}
-#go{font:700 20px Fredoka,system-ui,sans-serif;background:var(--gold);color:#241a00;border:0;border-radius:16px;min-height:52px;padding:0 32px;cursor:pointer;box-shadow:0 5px 0 #c99a2e}
+#go{font:700 20px Fredoka,system-ui,sans-serif;color:#241a00;border-radius:16px;min-height:52px;padding:0 32px;cursor:pointer;background:linear-gradient(180deg,rgba(255,226,138,.9),rgba(238,178,52,.78));border:1px solid rgba(255,245,214,.6);text-shadow:0 1px 0 rgba(255,250,230,.45);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);box-shadow:0 5px 0 rgba(168,116,26,.85),0 9px 16px rgba(0,0,0,.45),inset 0 2px 1px rgba(255,255,255,.55),inset 0 -3px 4px rgba(140,88,8,.3)}/* 2.6: a little 3D and a little see-through */
 #go:active{transform:translateY(3px);box-shadow:0 2px 0 #c99a2e}
 button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 #fact{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;pointer-events:none}
@@ -430,7 +431,30 @@ const S={mode:'menu',t:0,ang:-Math.PI/2,ring:1,rf:1,speed:1.4,score:0,best:0,roc
 
 
 // stars in the sky
-const sky=Array.from({length:140},()=>({x:Math.random(),y:Math.random(),r:rnd(.4,1.6),p:rnd(0,TAU)}));
+// 2.6: a deeper sky: soft nebula glow and faint far dust (drawn once per screen size), stars at many depths drifting at their own speeds, and a few bright stars that sparkle
+const sky=Array.from({length:170},()=>{const z=Math.random();return{x:Math.random(),y:Math.random(),z,r:.35+z*1.3,p:rnd(0,TAU),f:rnd(.6,1.7)}});
+const bright=Array.from({length:13},()=>({x:Math.random(),y:Math.random(),r:rnd(1.2,2.2),p:rnd(0,TAU),f:rnd(1.4,3.2),c:['#ffffff','#d6e4ff','#fff0cf','#ffffff'][Math.floor(Math.random()*4)]}));
+let bgc=null,bgKey='';
+function skyBack(){const k=W+'x'+H+'x'+dpr;if(bgc&&bgKey===k)return bgc;bgKey=k;bgc=bgc||document.createElement('canvas');bgc.width=Math.max(1,Math.round(W*dpr));bgc.height=Math.max(1,Math.round(H*dpr));
+  const b=bgc.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0);const m=Math.max(W,H);
+  let gr=b.createRadialGradient(W/2,H/2,0,W/2,H/2,m*.75);gr.addColorStop(0,'#0a0f2e');gr.addColorStop(.55,'#04061a');gr.addColorStop(1,'#000');b.fillStyle=gr;b.fillRect(0,0,W,H);
+  for(const [x,y,sz,c,a] of [[.16,.2,.5,'120,60,180',.17],[.86,.78,.55,'40,120,180',.15],[.74,.12,.35,'170,60,130',.12],[.25,.85,.4,'60,80,190',.12]]){const g2=b.createRadialGradient(x*W,y*H,0,x*W,y*H,sz*m);g2.addColorStop(0,'rgba('+c+','+a+')');g2.addColorStop(1,'rgba('+c+',0)');b.fillStyle=g2;b.fillRect(0,0,W,H)}
+  const n=Math.round(W*H/1500);b.fillStyle='#c9d4ff';for(let i=0;i<n;i++){b.globalAlpha=rnd(.12,.5);const d=rnd(.35,.9);b.fillRect(Math.random()*W,Math.random()*H,d,d)}b.globalAlpha=1;return bgc}
+// 2.6: the bar's top line (Tap to hop!, Bonkers!, Nice job! ...) is spread out to the width of the line under it, like justified text
+const rg=document.createRange();
+function stretchTitle(){if(card.hidden||!card.classList.contains('mini')||cs.hidden){if(ct._sk){ct._sk='';ct.style.letterSpacing='';ct.style.wordSpacing=''}return}
+  const fs=parseFloat(getComputedStyle(ct).fontSize)||13,key=ct.textContent+'|'+cs.textContent+'|'+fs+'|'+getComputedStyle(cs).fontSize;if(ct._sk===key)return;ct._sk=key;
+  ct.style.letterSpacing='0px';ct.style.wordSpacing='0px';rg.selectNodeContents(ct);const w=rg.getBoundingClientRect().width;rg.selectNodeContents(cs);const target=rg.getBoundingClientRect().width;
+  const txt=ct.textContent,n=Array.from(txt).length,gaps=(txt.match(/ /g)||[]).length,extra=target-w-1;if(!(extra>0)||n<2)return;
+  const ls=Math.min(extra/n,fs*.22),ws=gaps?Math.min((extra-ls*n)/gaps,fs*1.1):0;ct.style.letterSpacing=ls.toFixed(2)+'px';if(ws>0)ct.style.wordSpacing=ws.toFixed(2)+'px';factDirty=true}
+function drawSky(){const now=performance.now()/1000;cx.drawImage(skyBack(),0,0,W,H);cx.fillStyle='#dfe6ff';
+  for(const s of sky){const dx=reduce?0:now*(1.5+9*s.z*s.z)/Math.max(1,W),x=((s.x-dx)%1+1)%1,tw=reduce?.7:.42+.42*Math.sin(now*s.f+s.p);cx.globalAlpha=tw*(.3+.7*s.z);cx.beginPath();cx.arc(x*W,s.y*H,s.r,0,TAU);cx.fill()}
+  for(const s of bright){const fl=reduce?.85:Math.max(.15,.55+.28*Math.sin(now*s.f+s.p)+.17*Math.sin(now*s.f*3.3+s.p*2.1)),X=s.x*W,Y=s.y*H,R=s.r*(.75+.45*fl);
+    cx.globalAlpha=.5*fl;const gl=cx.createRadialGradient(X,Y,0,X,Y,R*7);gl.addColorStop(0,s.c);gl.addColorStop(1,'rgba(200,215,255,0)');cx.fillStyle=gl;cx.beginPath();cx.arc(X,Y,R*7,0,TAU);cx.fill();
+    cx.strokeStyle=s.c;cx.lineCap='round';const L=R*(4.5+4*fl);cx.globalAlpha=.75*fl;cx.lineWidth=.9;cx.beginPath();cx.moveTo(X-L,Y);cx.lineTo(X+L,Y);cx.moveTo(X,Y-L);cx.lineTo(X,Y+L);cx.stroke();
+    cx.globalAlpha=.35*fl;cx.lineWidth=.7;const l2=L*.45;cx.beginPath();cx.moveTo(X-l2,Y-l2);cx.lineTo(X+l2,Y+l2);cx.moveTo(X-l2,Y+l2);cx.lineTo(X+l2,Y-l2);cx.stroke();
+    cx.globalAlpha=Math.min(1,.6+.4*fl);cx.fillStyle='#fff';cx.beginPath();cx.arc(X,Y,R*.75,0,TAU);cx.fill()}
+  cx.globalAlpha=1}
 
 function load(){try{S.best=+localStorage.getItem('moonhop.best')||0;S.muted=localStorage.getItem('moonhop.mute')==='1'}catch(e){}}
 function save(){try{localStorage.setItem('moonhop.best',S.best);localStorage.setItem('moonhop.mute',S.muted?'1':'0')}catch(e){}}
@@ -657,8 +681,8 @@ function draw(){
   cx.setTransform(dpr,0,0,dpr,0,0);
   // sky
   cx.clearRect(0,0,W,H);
-  for(const s of sky){const tw=reduce?.7:.45+.45*Math.sin(performance.now()/900+s.p);cx.globalAlpha=tw;cx.fillStyle='#dfe6ff';cx.beginPath();cx.arc(s.x*W,s.y*H,s.r,0,TAU);cx.fill()}
-  if(fact)rotateLangs();if(factDirty)buildFact();
+  drawSky();
+  if(fact)rotateLangs();stretchTitle();if(factDirty)buildFact();
   {const gg=geo(),ch=card.offsetHeight||40,cw=card.offsetWidth||200,mini=card.classList.contains('mini');let want,ring=false;
    if(mini){// 2.2: the replay bar goes between the two dashed orbits, along the bottom of the circle, whenever it fits there
      // 2.3: the words and the button stay straight, but each sits at its own height in the curved band, and they grow to fill it
