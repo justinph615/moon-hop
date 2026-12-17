@@ -634,7 +634,7 @@ function hop(){if(S.mode!=='play')return;S.ring^=1;S.lastHop=S.t;tone(S.ring?520
 let gameNo=0;
 function over(hit){const myGame=gameNo;tAcc=performance.now()-tStart;tRun=false;tmEl.textContent=fmtT(tAcc);S.mode='over';S.trail=[];S.overAt=performance.now();S.tearDone=false;S.tearFrom=null;S.tearEnd=0;S.tearRun=0;S.evapAt=0;S.shake=reduce?0:14;const g=geo(),m=pos(g,0,S.ang,g.r[0]+(g.r[1]-g.r[0])*S.rf);if(hit){const p=pos(g,hit.ring,hit.a),x=(p[0]+m[0])/2,y=(p[1]+m[1])/2;S.rocks=S.rocks.filter(k=>k!==hit);shatter(x,y,g);burst(x,y,'#f4eedc',18,g.u*.9);burst(x,y,'#ff5d73',10,g.u*.8)}tone(180,.45,'sawtooth',.12,60);
   const nb=S.score>S.best;if(nb){S.best=S.score;save();bestEl.textContent=S.best}
-  setTimeout(()=>{if(myGame!==gameNo||S.mode!=='over')return;ct.textContent=S.score<=1?'Bonkers!':nb?'New best!':S.score>=20?'Out of this world!':S.score>=10?'Stellar!':S.score>=5?'Great hopping!':'Nice job!';cp.textContent=nb&&S.score>0?'Your moon set a new record.':'Your moon hit a rock. Best so far: '+S.best+'.';cs.hidden=false;cs.textContent='You scored '+S.score+(S.score===1?' star!':' stars!');go.textContent='Play again';ck.textContent='Tap, or press space, to try again.';card.classList.add('mini');card.hidden=false;ctm.hidden=false;ctm.textContent='Time: '+fmtT(tAcc);go.focus({preventScroll:true})},5000)}
+  setTimeout(()=>{if(myGame!==gameNo||S.mode!=='over')return;ct.textContent=S.score<=1?'Bonkers!':nb?'New best!':S.score>=20?'Out of this world!':S.score>=10?'Stellar!':S.score>=5?'Great hopping!':'Nice job!';cp.textContent=nb&&S.score>0?'Your moon set a new record.':'Your moon hit a rock. Best so far: '+S.best+'.';cs.hidden=false;cs.textContent='You scored '+S.score+(S.score===1?' star!':' stars!');go.textContent='Play again';ck.textContent='Tap, or press space, to try again.';card.classList.add('mini');card.hidden=false;ctm.hidden=false;ctm.textContent='Time: '+fmtT(tAcc);if(usedKeys)go.focus({preventScroll:true})},5000)}
 
 function update(dt){
   S.t+=dt;
@@ -839,6 +839,8 @@ function primary(){if(S.mode==='play')hop();else if(S.mode==='menu'||performance
 stage.addEventListener('pointerdown',e=>{if(e.target===go)return;e.preventDefault();primary()});
 go.addEventListener('click',e=>{e.stopPropagation();start()});
 // 2.7: a tapped button lets go of focus, so phones don't draw a focus ring around it later
+// 2.7: Play again only takes focus (for Space and Enter) when the player has been using the keyboard
+let usedKeys=false;addEventListener('keydown',()=>{usedKeys=true},true);addEventListener('pointerdown',()=>{usedKeys=false},true);
 addEventListener('pointerup',e=>{const b=e.target&&e.target.closest&&e.target.closest('button');if(b)setTimeout(()=>b.blur(),0)},true);
 addEventListener('keydown',e=>{if(e.target===snd||e.target===shot||e.target===ttl||!view.hidden)return;if([' ','Spacebar','ArrowUp','ArrowDown','Enter','w','s','W','S'].includes(e.key)){e.preventDefault();if(e.repeat)return;if(e.key==='Enter'&&document.activeElement===go&&S.mode!=='play')return;primary()}});
 go.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();start()}});
