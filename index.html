@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 3.0 -->
+<!-- Moon Hopper Version 3.1 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -608,7 +608,10 @@ function fmtT(ms){const us=Math.max(0,Math.round(ms*1000)),m=Math.floor(us/6e7),
 if(document.fonts){document.fonts.addEventListener?.('loadingdone',fit);document.fonts.ready.then(fit).catch(()=>{})}
 ro.observe(stage);
 
-function geo(){const u=Math.min(W,H)/2*.92;return{cx:W/2,cy:H/2,u,P:u*.3,r:[u*.56,u*.88],mr:u*.075,kr:u*.07,sr:u*.075}}
+function geo(){let u=Math.min(W,H)/2*.92,cy=H/2;
+  // 3.1: on short sideways screens, lift and shrink the circle a little so the timer never sits on the outer ring
+  const tb=H-((document.getElementById('tm')||{}).offsetHeight||38)-16;if(cy+u*.96>tb){u=Math.min(u,tb/(2*.96));cy=tb/2}
+  return{cx:W/2,cy,u,P:u*.3,r:[u*.56,u*.88],mr:u*.075,kr:u*.07,sr:u*.075}}
 function pos(g,ring,a,rad){const r=rad??g.r[ring];return[g.cx+Math.cos(a)*r,g.cy+Math.sin(a)*r]}
 
 function reset(){gameNo++;Object.assign(S,{mode:'play',t:0,ang:-Math.PI/2,ring:1,rf:1,speed:1.4,score:0,rocks:[],star:null,spawn:1.1,parts:[],trail:[],shake:0});newStar();nextFact();tStart=performance.now();tAcc=0;tRun=true;hidAt=0;scoreEl.textContent='0';card.hidden=true}
@@ -705,13 +708,14 @@ function draw(){
          const xc=(x1+x2)/2;out.push(Math.min(Math.max(gg.cy+Math.sqrt(Math.max(0,rm*rm-xc*xc))-gap*.05,lo+hc/2),hi-hc/2))}return out};
      const capKey=W+'x'+H+card.className.replace(/ ?ring/,'')+(card.hidden?'h':'');if(card._capKey!==capKey){card._capKey=capKey;card._cap=24;card._noRing=false}
      let best=0;if(card.offsetWidth&&hL>0)for(let f=Math.min(24,card._cap);f>=7;f-=.5)if(plan(f)){best=f;break}
-     if(!best&&card.offsetWidth&&hL>0)best=7;// 2.9: always stays in the band, at the smallest size if need be// 2.4: may go down to 10px on smaller screens rather than leave the band
+     if(!best&&card.offsetWidth&&hL>0)best=7;
+     const tgt=best?best+(best<16?2:1):0;// 3.1: box text 2px bigger on tight screens, 1px on roomier ones// 2.9: always stays in the band, at the smallest size if need be// 2.4: may go down to 10px on smaller screens rather than leave the band
      if(best){ring=true;// 2.4: shrink at once whenever the current size no longer fits (in sideways screens it used to stay a little too big and slip out of the band)
-       if(best<cur||best-cur>=1||!card.classList.contains('ring')){card.style.setProperty('--rf',best+'px');factDirty=true}
+       if(tgt<cur||tgt-cur>=1||!card.classList.contains('ring')){card.style.setProperty('--rf',tgt+'px');factDirty=true}
        const pc=plan(cur)||plan(best)||[gg.cy+rm-gap*.12,gg.cy+rm-gap*.12],tL=pc[0]-hL/2,tR=pc[1]-hR/2,top=Math.min(tL-ct.offsetTop,tR-go.offsetTop);
        card.style.setProperty('--dyL',(tL-top-ct.offsetTop).toFixed(1)+'px');card.style.setProperty('--dyR',(tR-top-go.offsetTop).toFixed(1)+'px');want=Math.round(top)+'px';
        // 2.4: check the real boxes on screen against the drawn band; if anything sticks out, try a smaller size next frame
-       if(card.style.top===want&&card.classList.contains('ring')&&Math.abs(best-cur)<1){const sr=stage.getBoundingClientRect(),lw=(gg.r[1]-gg.r[0])*.88-2,rI=rm-lw/2+2,rO=rm+lw/2-2;let bad=false;
+       if(card.style.top===want&&card.classList.contains('ring')&&Math.abs(tgt-cur)<1){const sr=stage.getBoundingClientRect(),lw=(gg.r[1]-gg.r[0])*.88-2,rI=rm-lw/2+2,rO=rm+lw/2-2;let bad=false;
          for(const el of [ct,cs,go]){if(el.hidden||!el.offsetWidth)continue;const b=el.getBoundingClientRect(),x1=b.left-sr.left-gg.cx,x2=b.right-sr.left-gg.cx,y1=b.top-sr.top-gg.cy,y2=b.bottom-sr.top-gg.cy+(el===go?b.height*.12+2:0);
            for(const [px,py] of [[x1,y1],[x2,y1],[x1,y2],[x2,y2]]){const d=Math.hypot(px,py);if(d<rI||d>rO){bad=true;break}}if(bad)break}
          if(bad&&card._cap>7){card._cap=Math.min(card._cap,cur)-.5;factDirty=true}}}
