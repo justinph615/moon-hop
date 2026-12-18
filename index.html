@@ -870,16 +870,10 @@ cx.fillStyle=p.col;cx.beginPath();
         const hx=p.x+f.ox*c-f.oy*sn,hy=p.y+f.ox*sn+f.oy*c,fr=Math.max(1.5,pz*f.s);
         // 3.4: glossy, like wet glue: bright toward the light, creamy shade below, a hard white shine
         const bg2=cx.createRadialGradient(hx-fr*.35,hy-fr*.4,fr*.05,hx,hy,fr*1.15);bg2.addColorStop(0,'#ffffff');bg2.addColorStop(.45,'#f4eedc');bg2.addColorStop(1,'#bfb08e');cx.fillStyle=bg2;cx.fill();cx.strokeStyle='rgba(205,188,150,.85)';cx.lineWidth=1;cx.stroke();
-        // a drip that slowly runs down from the blob and ends in a round drop
-        const dl=fr*(.5+.9*Math.min(1,p.age/2.5)),dw=fr*.32,dx0=hx+fr*.15,dy0=hy+fr*.55;
-        cx.beginPath();cx.moveTo(dx0-dw,dy0);cx.quadraticCurveTo(dx0-dw*.35,dy0+dl*.55,dx0-dw*.22,dy0+dl);cx.lineTo(dx0+dw*.22,dy0+dl);cx.quadraticCurveTo(dx0+dw*.35,dy0+dl*.55,dx0+dw,dy0);cx.closePath();
-        const dg=cx.createLinearGradient(dx0-dw,0,dx0+dw,0);dg.addColorStop(0,'#fffdf6');dg.addColorStop(1,'#cfc19f');cx.fillStyle=dg;cx.fill();
-        cx.beginPath();cx.arc(dx0,dy0+dl+dw*.15,dw*.55,0,TAU);cx.fill();
-        cx.fillStyle='rgba(255,255,255,.95)';cx.beginPath();cx.ellipse(hx-fr*.35,hy-fr*.4,fr*.22,fr*.12,-.6,0,TAU);cx.fill();// shine
-        cx.fillStyle='rgba(255,255,255,.7)';cx.beginPath();cx.arc(dx0-dw*.2,dy0+dl,dw*.15,0,TAU);cx.fill()}}
-    else if(p.flash){const R=p.sz*(1+p.age*2),fg=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,R);fg.addColorStop(0,'rgba(255,250,235,.9)');fg.addColorStop(.4,'rgba(255,220,170,.35)');fg.addColorStop(1,'rgba(255,220,170,0)');cx.fillStyle=fg;cx.arc(p.x,p.y,R,0,TAU);cx.fill()}
-    else if(p.ring){cx.strokeStyle='rgba(230,220,200,.55)';cx.lineWidth=Math.max(1,3*(1-p.age/p.life));cx.arc(p.x,p.y,p.sz+p.grow*p.age,0,TAU);cx.stroke()}
-    else if(p.puff){const R=p.sz*(1+p.grow*p.age),pg2=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,R);pg2.addColorStop(0,'rgba('+p.col+',.32)');pg2.addColorStop(.6,'rgba('+p.col+',.12)');pg2.addColorStop(1,'rgba('+p.col+',0)');cx.fillStyle=pg2;cx.arc(p.x,p.y,R,0,TAU);cx.fill()}
+        cx.fillStyle='rgba(255,255,255,.95)';cx.beginPath();cx.ellipse(hx-fr*.35,hy-fr*.4,fr*.22,fr*.12,-.6,0,TAU);cx.fill()}}// shine (3.5: drip removed)
+    else if(p.flash){const R=p.sz*(1+p.age*2),fg=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,R);fg.addColorStop(0,'rgba(255,250,235,.9)');fg.addColorStop(.4,'rgba(255,220,170,.35)');fg.addColorStop(1,'rgba(255,220,170,0)');cx.fillStyle=fg;cx.beginPath();cx.arc(p.x,p.y,R,0,TAU);cx.fill()}
+    else if(p.ring){cx.strokeStyle='rgba(230,220,200,.55)';cx.lineWidth=Math.max(1,3*(1-p.age/p.life));cx.beginPath();cx.arc(p.x,p.y,p.sz+p.grow*p.age,0,TAU);cx.stroke()}
+    else if(p.puff){const R=p.sz*(1+p.grow*p.age),pg2=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,R);pg2.addColorStop(0,'rgba('+p.col+',.32)');pg2.addColorStop(.6,'rgba('+p.col+',.12)');pg2.addColorStop(1,'rgba('+p.col+',0)');cx.fillStyle=pg2;cx.beginPath();cx.arc(p.x,p.y,R,0,TAU);cx.fill()}
     else{cx.arc(p.x,p.y,(p.sz||g.u*.014)*(1+(p.grow||0)*p.age),0,TAU);cx.fill()}}
   cx.globalAlpha=1;
   // 2.2: the replay bar's backing, a curved band between the two dashed orbits
