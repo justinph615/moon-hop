@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 3.6 -->
+<!-- Moon Hopper Version 3.7 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -45,6 +45,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #card.mini.ring h2{font-size:calc(var(--rf,13px) * 1.15)}
 #card.mini.ring #cs{font-size:var(--rf,13px)}
 #card.mini.ring #go{font-size:calc(var(--rf,13px) * 1.1);min-height:calc(var(--rf,13px) * 2.5);padding:0 calc(var(--rf,13px) * .9);transform:translateY(var(--dyR,0px))}
+#card.mini.ring.tight{padding:0}/* 3.7: on very thin bands, no padding around the words, so they can be bigger */
+#card.mini.ring.tight #go{min-height:calc(var(--rf,13px) * 1.8);padding:0 calc(var(--rf,13px) * .7)}/* 3.7: flatter button on very thin bands */
 #card.mini.ring #go:active{transform:translateY(calc(var(--dyR,0px) + 3px))}
 #card.mini #go:active{box-shadow:0 0 0 rgba(170,78,14,.85),0 2px 4px rgba(0,0,0,.45),inset 0 2px 3px rgba(140,60,8,.35)}
 #card.mini.ring h2,#card.mini.ring #cs{transform:translateY(var(--dyL,0px))}
@@ -700,6 +702,34 @@ function evaporate(x,y,g){S.evapAt=performance.now();S.evapXY=[x,y];
   // mist smoke: soft puffs that swell, drift up and thin out
   for(let i=0;i<16;i++){S.parts.push({x:x+rnd(-1,1)*g.sr*.5,y:y+rnd(-1,1)*g.sr*.5,vx:rnd(-.08,.08)*g.u,vy:-rnd(.06,.2)*g.u,life:rnd(2.4,3.6),age:0,col:['rgba(215,225,240,.16)','rgba(190,210,235,.14)','rgba(235,240,248,.12)'][i%3],sz:g.u*rnd(.025,.045),grow:rnd(.6,1.1)})}}
 
+// 3.7: fit the Play box words between the two dashed rings. Every word box and the button (with its 3D edge) must stay
+// inside the inner ring and the outer ring, with a small margin. Tries sizes from maxF down and returns the biggest that fits.
+function ringFit(g,maxF){
+  const lw=Math.max(2,g.u*.012)/2,mg=Math.max(3,(g.r[1]-g.r[0])*.04),rIn=g.r[0]+lw+mg,rOut=g.r[1]-lw-mg,sr=stage.getBoundingClientRect(),ox=sr.left+g.cx,rr=document.createRange();
+  card.classList.add('ring');card.style.setProperty('--dyL','0px');card.style.setProperty('--dyR','0px');ct.style.letterSpacing='0px';ct.style.wordSpacing='0px';ct._sk='';
+  const box=el=>{rr.selectNodeContents(el);return rr.getBoundingClientRect()};
+  // for a group of boxes that move up and down together, find the range of positions where all of them sit inside both rings
+  const range=G=>{let lo=-1e9,hi=1e9;for(const [x1,x2,y1,y2] of G){const ax1=Math.abs(x1),ax2=Math.abs(x2),xn=x1<=0&&x2>=0?0:Math.min(ax1,ax2),xf=Math.max(ax1,ax2),ro=Math.sqrt(Math.max(0,rOut*rOut-xf*xf));
+      lo=Math.max(lo,g.cy+Math.sqrt(Math.max(0,rIn*rIn-xn*xn))-y1,g.cy-ro-y1);hi=Math.min(hi,g.cy+ro-y2);if(xf>=rOut)hi=-1e9}return[lo,hi]};
+  const test=f=>{card.style.setProperty('--rf',f+'px');const ty=card.getBoundingClientRect().top,a=box(ct),b=cs.hidden?null:box(cs),q=go.getBoundingClientRect(),
+      L=[[a.left-ox,Math.max(a.right,b?a.left+b.width:0)-ox,a.top-ty,a.bottom-ty]];// the title may later be spread out to the width of the line under it
+      if(b)L.push([b.left-ox,b.right-ox,b.top-ty,b.bottom-ty]);
+      const l=range(L),r=range([[q.left-ox,q.right-ox,q.top-ty,q.bottom-ty+4]]);return{f,l,r,ok:l[1]>=l[0]&&r[1]>=r[0]}};
+  const search=()=>{let best=test(maxF);
+    if(!best.ok){let lo=4,hi=maxF;for(let i=0;i<9;i++){const m=(lo+hi)/2;if(test(m).ok)lo=m;else hi=m}
+      let f=Math.max(4,Math.floor(lo*4)/4);best=test(f);while(!best.ok&&f>4){f-=.25;best=test(f)}}return best};
+  card.classList.remove('tight');let best=search();
+  if(!best.ok||best.f<10){// on very thin bands, try a flatter button so the words can stay bigger
+    card.classList.add('tight');const t=search();if((t.ok&&!best.ok)||(t.ok===best.ok&&t.f>best.f))best=t;else{card.classList.remove('tight');best=test(best.f)}}
+  const oL=(best.l[0]+best.l[1])/2,oR=(best.r[0]+best.r[1])/2,top=Math.round(Math.min(oL,oR));// centered between the rings
+  return{f:best.f,top,dyL:+(oL-top).toFixed(1),dyR:+(oR-top).toFixed(1),ok:best.ok}}
+// 3.7: true if any word box or the button, as it is on screen right now, crosses a dashed ring
+function ringSpill(g){const lw=Math.max(2,g.u*.012)/2,rIn=g.r[0]+lw,rOut=g.r[1]-lw,sr=stage.getBoundingClientRect(),ox=sr.left+g.cx,oy=sr.top+g.cy,rr=document.createRange(),bs=[];
+  for(const el of [ct,cs]){if(el.hidden||!el.offsetWidth)continue;rr.selectNodeContents(el);bs.push(rr.getBoundingClientRect())}
+  const q=go.getBoundingClientRect();bs.push({left:q.left,right:q.right,top:q.top,bottom:q.bottom+3});
+  for(const b of bs){const x1=b.left-ox,x2=b.right-ox,y1=b.top-oy,y2=b.bottom-oy,xn=x1<=0&&x2>=0?0:Math.min(Math.abs(x1),Math.abs(x2)),yn=y1<=0&&y2>=0?0:Math.min(Math.abs(y1),Math.abs(y2));
+    if(Math.hypot(xn,yn)<rIn||Math.hypot(Math.max(Math.abs(x1),Math.abs(x2)),Math.max(Math.abs(y1),Math.abs(y2)))>rOut)return true}return false}
+
 function draw(){
   if(!W)return;
   const g=geo(),t=S.t;
@@ -709,28 +739,16 @@ function draw(){
   drawSky();
   if(fact)rotateLangs();stretchTitle();if(factDirty)buildFact();
   {const gg=geo(),ch=card.offsetHeight||40,cw=card.offsetWidth||200,mini=card.classList.contains('mini');let want,ring=false;
-   if(mini){// 2.2: the replay bar goes between the two dashed orbits, along the bottom of the circle, whenever it fits there
-     // 2.3: the words and the button stay straight, but each sits at its own height in the curved band, and they grow to fill it
-     const gap=gg.r[1]-gg.r[0],m=gap*.09+4,rm=(gg.r[0]+gg.r[1])/2,ri=gg.r[0]+m,ro=gg.r[1]-m,cur=parseFloat(card.style.getPropertyValue('--rf'))||13,
-       yin=x=>x<ri?gg.cy+Math.sqrt(ri*ri-x*x):gg.cy,yout=x=>x<ro?gg.cy+Math.sqrt(ro*ro-x*x):-1e9,
-       wL=Math.max(ct.offsetWidth,cs.offsetWidth)+12,hL=cs.offsetTop+cs.offsetHeight-ct.offsetTop,wR=go.offsetWidth+6,hR=go.offsetHeight*1.15+3;// 2.8: room for the button's 3D edge and shadow
-     const plan=f=>{const k=f/cur,w=cw*k,out=[];if(w/2>rm*.8)return null;// 3.0: may use more of the band's width, so the words stay readable on tight screens
-       for(const [wc,hc] of [[wL*k,hL*k],[wR*k,hR*k]]){const x2=w/2,x1=Math.max(0,w/2-wc),lo=yin(x1),hi=yout(x2);if(hi-lo<hc)return null;
-         const xc=(x1+x2)/2;out.push(Math.min(Math.max(gg.cy+Math.sqrt(Math.max(0,rm*rm-xc*xc))-gap*.05,lo+hc/2),hi-hc/2))}return out};
-     const capKey=W+'x'+H+card.className.replace(/ ?ring/,'')+(card.hidden?'h':'');if(card._capKey!==capKey){card._capKey=capKey;card._cap=24;card._noRing=false}
-     let best=0;if(card.offsetWidth&&hL>0)for(let f=Math.min(24,card._cap);f>=7;f-=.5)if(plan(f)){best=f;break}
-     if(!best&&card.offsetWidth&&hL>0)best=7;
-     const tgt=best?best+(best<16?4:2.2):0;// 3.1/3.2: box text 4px bigger on tight screens, 2.2px on roomier ones// 2.9: always stays in the band, at the smallest size if need be// 2.4: may go down to 10px on smaller screens rather than leave the band
-     if(best){ring=true;// 2.4: shrink at once whenever the current size no longer fits (in sideways screens it used to stay a little too big and slip out of the band)
-       if(tgt<cur||tgt-cur>=1||!card.classList.contains('ring')){card.style.setProperty('--rf',tgt+'px');factDirty=true}
-       const pc=plan(cur)||plan(best)||[gg.cy+rm-gap*.12,gg.cy+rm-gap*.12],tL=pc[0]-hL/2,tR=pc[1]-hR/2,top=Math.min(tL-ct.offsetTop,tR-go.offsetTop);
-       card.style.setProperty('--dyL',(tL-top-ct.offsetTop).toFixed(1)+'px');card.style.setProperty('--dyR',(tR-top-go.offsetTop).toFixed(1)+'px');want=Math.round(top)+'px';
-       // 2.4: check the real boxes on screen against the drawn band; if anything sticks out, try a smaller size next frame
-       if(card.style.top===want&&card.classList.contains('ring')&&Math.abs(tgt-cur)<1){const sr=stage.getBoundingClientRect(),lw=(gg.r[1]-gg.r[0])*.88-2,rI=rm-lw/2+2,rO=rm+lw/2-2;let bad=false;
-         for(const el of [ct,cs,go]){if(el.hidden||!el.offsetWidth)continue;const b=el.getBoundingClientRect(),x1=b.left-sr.left-gg.cx,x2=b.right-sr.left-gg.cx,y1=b.top-sr.top-gg.cy,y2=b.bottom-sr.top-gg.cy+(el===go?b.height*.12+2:0);
-           for(const [px,py] of [[x1,y1],[x2,y1],[x1,y2],[x2,y2]]){const d=Math.hypot(px,py);if(d<rI||d>rO){bad=true;break}}if(bad)break}
-         if(bad&&card._cap>7){card._cap=Math.min(card._cap,cur)-.5;factDirty=true}}}
-     else want=Math.round(Math.min(gg.cy+gg.r[1]+gg.kr*1.3,H-56-ch))+'px'}
+   if(mini){// 3.7: the Play box always sits between the two dashed rings. ringFit() measures the real words and button at each size
+     // and keeps the biggest size whose boxes stay fully inside the rings (with a small margin). ringSpill() keeps checking on screen.
+     ring=card.classList.contains('ring');want=card.style.top;
+     if(!card.hidden&&card.offsetWidth){
+       const key=W+'x'+H+'|'+ct.textContent+'|'+(cs.hidden?'':cs.textContent)+'|'+go.textContent+'|'+document.fonts.status;
+       if(card._fitKey!==key){card._fitKey=key;card._max=26.2;card._fit=null;card._chk=0}
+       if(!card._fit){card._fit=ringFit(gg,card._max);factDirty=true}
+       const F=card._fit;ring=true;card.style.setProperty('--rf',F.f+'px');card.style.setProperty('--dyL',F.dyL+'px');card.style.setProperty('--dyR',F.dyR+'px');want=F.top+'px';
+       // safety net: a few frames after each fit, and then every second or so, look at the real boxes on screen; if any crosses a ring, refit a step smaller
+       if(card.style.top===want&&card.classList.contains('ring')&&!go.matches(':active')&&(++card._chk===3||card._chk%60===0)&&F.f>4&&ringSpill(gg)){card._max=F.f-.25;card._fit=null}}}
    else want=Math.round(gg.cy+gg.P+gg.u*.03+ch/2)+'px';
    if(card.classList.contains('ring')!==ring)card.classList.toggle('ring',ring);if(card.style.top!==want){card.style.top=want;factDirty=true}const cs2=(card.hidden?'h':'s')+card.className;if(cs2!==S.cardState){S.cardState=cs2;factDirty=true}}// start card sits just under the big moon; replay bar just below the outer orbit, above the timer
   if(fact&&fcv.width>1){cx.globalAlpha=.95;cx.drawImage(fcv,0,0,W,H)}
