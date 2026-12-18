@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 4.0 -->
+<!-- Moon Hopper Version 4.1 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -483,12 +483,12 @@ const LANGS=[['en','ltr'],['es','ltr'],['it','ltr'],['ja','ltr'],['zh','ltr'],['
 const FACTS=Array.isArray(window.MOON_FACTS)?window.MOON_FACTS:[];
 let bag=[],fact=null;
 function placeFact(){factDirty=true}
-function fit(){factDirty=true}
+function fit(){fCache.clear();factDirty=true}
 
 // the fact is drawn on the canvas, behind everything, curved along rings around the big moon:
 
 // five languages on the top half (reading clockwise), five on the bottom half (reading counterclockwise)
-const fcv=document.createElement('canvas'),mctx=document.createElement('canvas').getContext('2d');
+let fcv=document.createElement('canvas');const fcvOwn=fcv,mctx=document.createElement('canvas').getContext('2d');
 let factDirty=true;
 const FONTS={en:'Fredoka,system-ui,sans-serif',es:'Fredoka,system-ui,sans-serif',it:'Fredoka,system-ui,sans-serif',ja:'"Noto Sans JP","Hiragino Sans",sans-serif',zh:'"Noto Sans SC","PingFang SC",sans-serif',ko:'"Noto Sans KR","Apple SD Gothic Neo",sans-serif',ar:'"Noto Sans Arabic",sans-serif',he:'"Noto Sans Hebrew",sans-serif',hi:'"Noto Sans Devanagari",sans-serif',ml:'"Noto Sans Malayalam",sans-serif'};
 const fontFor=(l,fs)=>'500 '+fs+'px '+FONTS[l];
@@ -530,7 +530,12 @@ function wrapBox(text,l,maxW){const cjk=l==='ja'||l==='zh',tk=cjk?cjkToks(text):
   if(line)out.push(line);return out}
 
 // the fact is drawn on the canvas behind the game, in the four corners outside the outer ring
-function buildFact(){factDirty=false;if(!W)return;fcv.width=Math.max(1,Math.round(W*dpr));fcv.height=Math.max(1,Math.round(H*dpr));const fc=fcv.getContext('2d');if(!fc||!fact)return;
+// 4.1: the in-game fact layouts are drawn ahead of time and kept, so starting a game or switching languages doesn't stall the game
+const fCache=new Map();let forcePlay=false,pendFact=null;
+function factKey(){return [fact?fact[0]:'',pick.join(','),W,H,dpr].join('|')}
+function buildFact(){factDirty=false;if(!W||!fact)return;const play=forcePlay||card.hidden;if(!play){fcv=fcvOwn;buildFactRaw();return}
+  const k=factKey();let c=fCache.get(k);if(!c){c=document.createElement('canvas');fcv=c;buildFactRaw();fCache.set(k,c);while(fCache.size>4)fCache.delete(fCache.keys().next().value)}fcv=c}
+function buildFactRaw(){if(!W)return;fcv.width=Math.max(1,Math.round(W*dpr));fcv.height=Math.max(1,Math.round(H*dpr));const fc=fcv.getContext('2d');if(!fc||!fact)return;
   const g=geo(),R=g.r[1]+g.kr*1.7,pad=Math.max(8,W*.02),tw=(tmEl.offsetWidth||230)+16;
   // 2.8: each corner shows its language's name, small, above the top text and below the bottom text
   const tagFs=Math.max(9,Math.min(15,g.u*.075)),tagH=tagFs*1.45;
@@ -546,7 +551,7 @@ function buildFact(){factDirty=false;if(!W)return;fcv.width=Math.max(1,Math.roun
   // bottom corners: lines run the full half-width above the timer and narrow beside it, so the text can be taller
   const yTop=g.cy+R,yEdge=H-pad,yBot=H-pad-tagH,wFull=W/2-pad*1.5,wNar=(W-tw)/2-pad*1.5;
   // the replay bar, when it shows, is kept clear too
-  const sr=stage.getBoundingClientRect(),cr=(!card.hidden&&card.classList.contains('mini'))?card.getBoundingClientRect():null;
+  const sr=stage.getBoundingClientRect(),cr=(!forcePlay&&!card.hidden&&card.classList.contains('mini'))?card.getBoundingClientRect():null;
   const obsPlay=[{a:yEdge-th,b:yEdge+1,half:tw/2}],obsCard=obsPlay.slice();if(cr&&cr.width)obsCard.push({a:cr.top-sr.top-6,b:cr.bottom-sr.top+6,half:cr.width/2+10});
   // 2.1: the card's area, so the gameplay layout can stay when it doesn't touch the card (e.g. landscape on a wide screen)
   const cardBox=cr&&cr.width?{l:cr.left-sr.left-10,r:cr.right-sr.left+10,t:cr.top-sr.top-6,b:cr.bottom-sr.top+6}:null;
@@ -599,9 +604,16 @@ function buildFact(){factDirty=false;if(!W)return;fcv.width=Math.max(1,Math.roun
     fc.font=fontFor('en',tagFs);fc.direction=rtl?'rtl':'ltr';fc.textAlign=right?'right':'left';if(rtl)fc.textAlign=right?'left':'right';fc.shadowBlur=0;fc.fillStyle='#b8b2dc';
     {const ty=bottom?y0+(lines.length-1)*lh+lh/2+tagH/2:y0-lh/2-tagH/2;fc.save();fc.direction='ltr';fc.textAlign=right?'right':'left';fc.fillText(LNAME[l],x,ty);fc.restore()}});
   fc.setTransform(1,0,0,1,0,0);fc.shadowBlur=0;fc.globalAlpha=1}
-function loadFactFonts(){if(!document.fonts||!document.fonts.load||!fact)return;Promise.all(LANGS.map((L,i)=>document.fonts.load(fontFor(L[0],16),fact[i]||'a').catch(()=>{}))).then(()=>{factDirty=true;if(S.mode!=='play')draw()}).catch(()=>{})}
-function showFact(){if(!fact)return;[fai,fbi].forEach(e=>e.textContent='');LANGS.forEach((L,i)=>{const p=document.createElement('p');p.lang=L[0];p.dir=L[1];p.textContent=factText(i);(i<5?fai:fbi).appendChild(p)});factDirty=true;loadFactFonts()}
-function nextFact(){if(!FACTS.length){fx.hidden=true;return}if(!bag.length){bag=FACTS.map((_,i)=>i);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}fact=FACTS[bag.pop()];others=[1,2,3,4,5,6,7,8,9];for(let i=others.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[others[i],others[j]]=[others[j],others[i]]}grp=-1;rotateLangs();showFact()}
+function loadFactFonts(){if(!document.fonts||!document.fonts.load||!fact)return;try{if(LANGS.every((L,i)=>document.fonts.check(fontFor(L[0],16),fact[i]||'a')))return}catch(e){}Promise.all(LANGS.map((L,i)=>document.fonts.load(fontFor(L[0],16),fact[i]||'a').catch(()=>{}))).then(()=>{fCache.clear();factDirty=true;if(S.mode!=='play')draw()}).catch(()=>{})}
+function showFact(){if(!fact)return;const f0=fact,dom=()=>{if(fact!==f0)return;[fai,fbi].forEach(e=>e.textContent='');LANGS.forEach((L,i)=>{const p=document.createElement('p');p.lang=L[0];p.dir=L[1];p.textContent=factText(i);(i<5?fai:fbi).appendChild(p)})};if(S.mode==='play'&&window.requestIdleCallback)requestIdleCallback(dom,{timeout:2000});else dom();factDirty=true;loadFactFonts()}
+function pickFact(){if(!bag.length){bag=FACTS.map((_,i)=>i);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}const f=FACTS[bag.pop()],o=[1,2,3,4,5,6,7,8,9];for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return{f,o}}
+function nextFact(){if(!FACTS.length){fx.hidden=true;return}const n=pendFact||pickFact();pendFact=null;fact=n.f;others=n.o;grp=-1;rotateLangs();showFact()}
+// 4.1: while Play again (or the start screen) is up, the next game's fact is picked, its fonts loaded and its three in-game layouts drawn, one at a time
+function prepNextFact(){if(!FACTS.length||pendFact)return;const n=pickFact();pendFact=n;
+  const step=gi=>{if(pendFact!==n||S.mode==='play'||gi>2||!W)return;const sf=fact,sp=pick,so=others,sc=fcv,sd=factDirty;fact=n.f;others=n.o;pick=[0,...n.o.slice(gi*3,gi*3+3)];forcePlay=true;
+    try{buildFact()}catch(e){}finally{forcePlay=false;fact=sf;pick=sp;others=so;fcv=sc;factDirty=sd}setTimeout(()=>step(gi+1),150)};
+  const go2=()=>setTimeout(()=>step(0),250);
+  if(document.fonts&&document.fonts.load)Promise.all(LANGS.map((L,i)=>document.fonts.load(fontFor(L[0],16),n.f[i]||'a').catch(()=>{}))).then(go2,go2);else go2()}
 
 
 // timer: minutes, seconds, milliseconds and microseconds of the current run
@@ -620,6 +632,8 @@ function pos(g,ring,a,rad){const r=rad??g.r[ring];return[g.cx+Math.cos(a)*r,g.cy
 
 // 3.8: the wait before Play again is 5 s after the first game, 2.5 s after the second, then 1.25 s from the third game on
 function waitMs(){return 5000/Math.pow(2,Math.min(Math.max(gameNo-1,0),2))}
+// 4.1: the ending plays at normal speed after the first game, twice as fast after the second, four times as fast from the third on
+function tearSpeed(){return 5000/waitMs()}
 function reset(){gameNo++;Object.assign(S,{mode:'play',t:0,ang:-Math.PI/2,ring:1,rf:1,speed:1.4,score:0,rocks:[],star:null,spawn:1.1,parts:[],trail:[],shake:0});newStar();nextFact();tStart=performance.now();tAcc=0;tRun=true;hidAt=0;scoreEl.textContent='0';card.hidden=true}
 
 function newStar(){for(let i=0;i<20;i++){const ring=Math.random()<.5?0:1,a=norm(S.ang+rnd(1.6,4.6));if(S.rocks.some(k=>k.ring===ring&&adist(k.a,a)<.45))continue;S.star={ring,a,born:S.t};return}S.star={ring:S.ring^1,a:norm(S.ang+3),born:S.t}}
@@ -662,9 +676,9 @@ function burst(x,y,col,n,sp){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(.3,1)
 function hop(){if(S.mode!=='play')return;S.ring^=1;S.lastHop=S.t;tone(S.ring?520:390,.12,'triangle',.1,S.ring?700:300)}
 
 let gameNo=0;
-function over(hit){const myGame=gameNo;tAcc=performance.now()-tStart;tRun=false;tmEl.textContent=fmtT(tAcc);S.mode='over';S.trail=[];S.overAt=performance.now();S.waitMs=waitMs();S.tearDone=false;S.tearFrom=null;S.tearEnd=0;S.tearRun=0;S.evapAt=0;S.backAt=0;S.backPos=null;S.cleared=0;S.tearLook=0;S.tearXY=null;S.eyeA=null;S.eyeV=0;S.eyeT=0;S.shake=reduce?0:14;const g=geo(),m=pos(g,0,S.ang,g.r[0]+(g.r[1]-g.r[0])*S.rf);if(hit){const p=pos(g,hit.ring,hit.a),x=(p[0]+m[0])/2,y=(p[1]+m[1])/2;S.rocks=S.rocks.filter(k=>k!==hit);shatter(x,y,g,hit.black);burst(x,y,'#f4eedc',18,g.u*.9);burst(x,y,'#ff5d73',10,g.u*.8)}tone(180,.45,'sawtooth',.12,60);
+function over(hit){const myGame=gameNo;tAcc=performance.now()-tStart;tRun=false;tmEl.textContent=fmtT(tAcc);S.mode='over';S.trail=[];S.overAt=performance.now();S.waitMs=waitMs();S.tsp=tearSpeed();S.cardUp=false;S.cardAt=S.overAt+26000/S.tsp;S.tearDone=false;S.tearFrom=null;S.tearEnd=0;S.tearRun=0;S.evapAt=0;S.backAt=0;S.backPos=null;S.cleared=0;S.tearLook=0;S.tearXY=null;S.eyeA=null;S.eyeV=0;S.eyeT=0;S.shake=reduce?0:14;const g=geo(),m=pos(g,0,S.ang,g.r[0]+(g.r[1]-g.r[0])*S.rf);if(hit){const p=pos(g,hit.ring,hit.a),x=(p[0]+m[0])/2,y=(p[1]+m[1])/2;S.rocks=S.rocks.filter(k=>k!==hit);shatter(x,y,g,hit.black);burst(x,y,'#f4eedc',18,g.u*.9);burst(x,y,'#ff5d73',10,g.u*.8)}tone(180,.45,'sawtooth',.12,60);
   const nb=S.score>S.best;if(nb){S.best=S.score;save();bestEl.textContent=S.best}
-  setTimeout(()=>{if(myGame!==gameNo||S.mode!=='over')return;ct.textContent=S.score<=1?'Bonkers!':nb?'New best!':S.score>=20?'Out of this world!':S.score>=10?'Stellar!':S.score>=5?'Great hopping!':'Nice job!';cp.textContent=nb&&S.score>0?'Your moon set a new record.':'Your moon hit a rock. Best so far: '+S.best+'.';cs.hidden=false;cs.textContent='You scored '+S.score+(S.score===1?' star!':' stars!');go.textContent='Play again';ck.textContent='Tap, or press space, to try again.';card.classList.add('mini');card.hidden=false;ctm.hidden=false;ctm.textContent='Time: '+fmtT(tAcc);if(usedKeys)go.focus({preventScroll:true})},S.waitMs)}
+  S.showCard=()=>{if(myGame!==gameNo||S.mode!=='over'||S.cardUp)return;S.cardUp=true;ct.textContent=S.score<=1?'Bonkers!':nb?'New best!':S.score>=20?'Out of this world!':S.score>=10?'Stellar!':S.score>=5?'Great hopping!':'Nice job!';cp.textContent=nb&&S.score>0?'Your moon set a new record.':'Your moon hit a rock. Best so far: '+S.best+'.';cs.hidden=false;cs.textContent='You scored '+S.score+(S.score===1?' star!':' stars!');go.textContent='Play again';ck.textContent='Tap, or press space, to try again.';card.classList.add('mini');card.hidden=false;ctm.hidden=false;ctm.textContent='Time: '+fmtT(tAcc);if(usedKeys)go.focus({preventScroll:true});prepNextFact()}}
 
 function update(dt){
   S.t+=dt;
@@ -672,7 +686,7 @@ function update(dt){
   S.ang=norm(S.ang+S.speed*dt);
   S.rf+=(S.ring-S.rf)*Math.min(1,dt*20);
   const g=geo(),mrad=g.r[0]+(g.r[1]-g.r[0])*S.rf,m=pos(g,0,S.ang,mrad);
-  S.trail.push({x:m[0],y:m[1],t:S.t});while(S.trail.length&&S.t-S.trail[0].t>.35)S.trail.shift();
+  S.trail.push({x:m[0],y:m[1],t:S.t});while(S.trail.length&&S.t-S.trail[0].t>.25)S.trail.shift();
   S.spawn-=dt;if(S.spawn<=0){spawnRock();S.spawn=Math.max(.45,1.5-S.score*.045)}
   S.rocks=S.rocks.filter(k=>S.t-k.born<k.life);
   for(const k of S.rocks){k.rot+=k.spin*dt;const age=S.t-k.born;if(age<k.warn||age>k.life-.3)continue;const p=pos(g,k.ring,k.a);if(Math.hypot(p[0]-m[0],p[1]-m[1])<g.mr+g.kr*.82){over(k);return}}
@@ -777,9 +791,9 @@ function draw(){
   // planet face: eyes follow the player's moon, smile in play, worried after a loss
   {const P=g.P,now=performance.now(),back=S.mode==='over'&&S.backAt&&now>S.backAt+250,sad=S.mode==='over'&&!back;/* 3.10: the big moon cheers up when the little moon comes back */
    let mm=pos(g,0,S.ang,g.r[0]+(g.r[1]-g.r[0])*S.rf);
-   if(S.mode==='over'){if(S.backPos&&now>=S.backAt-450)mm=pos(g,S.backPos.ring,S.backPos.a);else if(S.tearLook&&S.tearXY)mm=S.tearXY;/* 3.10: watches the tear just before it reaches the star */
+   if(S.mode==='over'){if(S.backPos&&now>=S.backAt-450/(S.tsp||1))mm=pos(g,S.backPos.ring,S.backPos.a);else if(S.tearLook&&S.tearXY)mm=S.tearXY;/* 3.10: watches the tear just before it reaches the star */
      const ta=Math.atan2(mm[1]-g.cy,mm[0]-g.cx),dtE=S.eyeT?Math.min(.05,(now-S.eyeT)/1000):0;S.eyeT=now;
-     if(S.eyeA===null){S.eyeA=ta;S.eyeV=0}else{let d=ta-S.eyeA;d=Math.atan2(Math.sin(d),Math.cos(d));const K=12,C=2*Math.sqrt(K);S.eyeV+=(K*d-C*S.eyeV)*dtE;S.eyeA+=S.eyeV*dtE}/* 4.0: the eyes turn smoothly and a little slower, easing in and out */
+     if(S.eyeA===null){S.eyeA=ta;S.eyeV=0}else{let d=ta-S.eyeA;d=Math.atan2(Math.sin(d),Math.cos(d));const q=S.tsp||1,K=12*q*q,C=2*Math.sqrt(K),ns=Math.max(1,Math.ceil(dtE/.008)),h=dtE/ns;for(let si=0;si<ns;si++){d=ta-S.eyeA;d=Math.atan2(Math.sin(d),Math.cos(d));S.eyeV+=(K*d-C*S.eyeV)*h;S.eyeA+=S.eyeV*h}}/* 4.0: the eyes turn smoothly and a little slower, easing in and out */
      mm=[g.cx+Math.cos(S.eyeA)*P*40,g.cy+Math.sin(S.eyeA)*P*40]}
    S.mood+=((sad?0:1)-S.mood)*.12;const md=S.mood,w=1-md,ink='#2b2d36';
    cx.lineCap='round';
@@ -812,7 +826,7 @@ function draw(){
   // tear: 3 s after the crash a tear wells up at the outer corner of the moon's own left eye (on the right as you look),
   // runs down the cheek leaving a wet streak, leaves the face spinning slowly and floats straight into the star without stopping;
   // as it sinks in, the star turns tear-blue and evaporates; the streak stays on the cheek a few seconds longer, then dries
-  if(S.mode==='over'&&!S.tearDone){const P=g.P,s2=(performance.now()-S.overAt)/1000-3;
+  if(S.mode==='over'&&!S.tearDone){const P=g.P,s2=(performance.now()-S.overAt)/1000*(S.tsp||1)-3;
     if(s2>0){const sm=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)},
       erS=P*.19*(1+.14*(1-S.mood)),eX=g.cx+P*.34,eY=g.cy-P*.14,rx0=eX+Math.cos(.92)*erS,ry0=eY+Math.sin(.92)*erS,Dm=P*.06,
       ax=rx0,ay=ry0+Dm*1.75,bx=g.cx+P*.66,by=g.cy+P*.3,xE=g.cx+P*.6,yE=g.cy+P*.8,// 4.0: starts as a drop hanging from the lower outer corner of the eye
@@ -837,8 +851,8 @@ function draw(){
               cx.save();starPath(sp[0],sp[1],g.sr*1.1,t*.8);cx.clip();
               const bg=cx.createRadialGradient(cxp,cyp,0,cxp,cyp,rr);bg.addColorStop(0,'rgba(150,198,242,.95)');bg.addColorStop(.7,'rgba(110,165,225,.9)');bg.addColorStop(1,'rgba(110,165,225,0)');cx.fillStyle=bg;cx.fillRect(sp[0]-g.sr*1.2,sp[1]-g.sr*1.2,g.sr*2.4,g.sr*2.4);cx.restore();
               al=1-f;D*=1-.6*f;S.tearXY=[x,y];S.tearLook=1}
-            else{S.tearDone=true;S.tearEnd=performance.now();S.backPos={ring:S.tearFrom.ring,a:S.tearFrom.a};S.backAt=performance.now()+450;S.star=null;evaporate(tp[0],tp[1],g)}/* 3.10: the little moon comes back where the star was */}}
-        else{x=xE;y=yE+e*P*.2;rot=e*1.7;al=1-sm(e/3);if(e>3){S.tearDone=true;S.tearEnd=performance.now()}}}
+            else{S.tearDone=true;S.tearEnd=performance.now();S.backPos={ring:S.tearFrom.ring,a:S.tearFrom.a};S.backAt=performance.now()+450/(S.tsp||1);S.cardAt=Math.min(S.cardAt,S.backAt+650/(S.tsp||1));S.star=null;/* 4.1: Play again shows once the little moon is back */evaporate(tp[0],tp[1],g)}/* 3.10: the little moon comes back where the star was */}}
+        else{x=xE;y=yE+e*P*.2;rot=e*1.7;al=1-sm(e/3);if(e>3){S.tearDone=true;S.tearEnd=performance.now();S.cardAt=Math.min(S.cardAt,S.tearEnd+300/(S.tsp||1))}}}
       S.tearRun=run;
       if(!S.tearDone&&al>0)drawTear(x,y,D,al,rot,st)}}
   // the wet streak on the cheek stays until a few seconds after the star vanishes, then dries away
@@ -863,10 +877,10 @@ function draw(){
     {cx.save();cx.clip();rockPath(Lx*kr*.14,Ly*kr*.14,1);cx.lineWidth=kr*.22;cx.strokeStyle='rgba(30,24,20,.35)';cx.stroke();// 3.4: darker edge on the shadow side
      cx.fillStyle=k.black?'rgba(200,200,215,.08)':'rgba(255,250,240,.35)';cx.beginPath();cx.ellipse(Lx*kr*.5,Ly*kr*.5,kr*.16,kr*.08,Math.atan2(Ly,Lx)+Math.PI/2,0,TAU);cx.fill();cx.restore()}// and a small glint on the lit side
     // 3.5: no stroke here; it was tracing the glint as a stray red ring. The outline is drawn after the craters.
-    if(!k.holes){const n=[1,1,1,2,2,2,3,3,3,4,4,5][Math.floor(Math.random()*12)],hs=[];// 3.6: five holes is rare (1 in 12)// 3.2: each rock gets its own 1 to 5 craters
+    if(!k.holes){let n=[1,1,1,2,2,2,3,3,3,4,4,5][Math.floor(Math.random()*12)];if(k.black&&n<2)n=2+Math.floor(Math.random()*2);const hs=[];/* 4.1: black rocks always have 2 or more craters, half ones included */// 3.6: five holes is rare (1 in 12)// 3.2: each rock gets its own 1 to 5 craters
       // 3.3: well spaced, and many rocks have one or two craters cut off by the rock's edge, like half holes
       {const ne=Math.min(n,[0,1,1,2,2][Math.floor(Math.random()*5)]),a0=rnd(0,TAU);for(let e=0;e<ne;e++){const a=a0+e*rnd(2.2,4),qr=rnd(.24,.34),d=rnd(.8,.92);hs.push([Math.cos(a)*d,Math.sin(a)*d,qr])}}// up to two craters cut off by the edge
-      for(let tr=0;tr<200&&hs.length<n;tr++){const qr=rnd(.09,n>3?.15:.2),a=rnd(0,TAU),d=rnd(0,.66-qr),qx=Math.cos(a)*d,qy=Math.sin(a)*d;if(hs.every(h=>Math.hypot(h[0]-qx,h[1]-qy)>h[2]+qr+.16))hs.push([qx,qy,qr])}k.holes=hs}
+      for(let tr=0;tr<200&&hs.length<n;tr++){const qr=rnd(.09,n>3?.15:.2),a=rnd(0,TAU),d=rnd(0,.66-qr),qx=Math.cos(a)*d,qy=Math.sin(a)*d;if(hs.every(h=>Math.hypot(h[0]-qx,h[1]-qy)>h[2]+qr+.16))hs.push([qx,qy,qr])}if(k.black)for(let tr=0;tr<60&&hs.length<2;tr++){const a=rnd(0,TAU),qr=rnd(.22,.3),qx=Math.cos(a)*.86,qy=Math.sin(a)*.86;if(hs.every(h=>Math.hypot(h[0]-qx,h[1]-qy)>h[2]+qr+.1))hs.push([qx,qy,qr])}k.holes=hs}
     cx.save();rockOutline(k,0,0,g.kr);cx.clip();// craters stay inside the rock's outline
     for(const [qx,qy,qr] of k.holes){const X=qx*kr,Y=qy*kr,R=qr*kr;
       cx.save();cx.beginPath();cx.arc(X,Y,R,0,TAU);cx.clip();
@@ -877,7 +891,7 @@ function draw(){
     cx.restore();rockOutline(k,0,0,g.kr);cx.lineWidth=g.u*.01;cx.strokeStyle='#ff5d73';cx.stroke();
     cx.restore();cx.globalAlpha=1}
   // trail
-  for(const p of S.trail){const f=1-(t-p.t)/.35;if(f<=0)continue;cx.globalAlpha=f*.35;cx.fillStyle='#f4e9c8';cx.beginPath();cx.arc(p.x,p.y,g.mr*f*.8,0,TAU);cx.fill()}
+  for(const p of S.trail){const f=1-(t-p.t)/.25;if(f<=0)continue;cx.globalAlpha=f*.25;/* 4.1: shorter, fainter trail behind the moon */cx.fillStyle='#f4e9c8';cx.beginPath();cx.arc(p.x,p.y,g.mr*f*.8,0,TAU);cx.fill()}
   cx.globalAlpha=1;
   // moon
   if(S.mode!=='over'){
@@ -939,10 +953,10 @@ cx.fillStyle=p.col;cx.beginPath();
 let last=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-(last||now))/1000);last=now;
   try{if(S.mode==='play')update(dt);else if(S.mode==='menu'){S.t+=dt;S.ang=norm(S.ang+.9*dt);S.rf+=((Math.sin(S.t*.7)>0?1:0)-S.rf)*Math.min(1,dt*6)}else S.t+=dt;
-  stepParts(dt);draw();if(tRun)tmEl.textContent=fmtT(elapsed())}catch(e){console.error(e)}}
+  stepParts(dt);if(S.mode==='over'&&!S.cardUp&&S.showCard&&performance.now()>=S.cardAt)S.showCard();draw();if(tRun)tmEl.textContent=fmtT(elapsed())}catch(e){console.error(e)}}
 
 function start(){tone(660,.08,'triangle',.08);reset()}
-function primary(){if(S.mode==='play')hop();else if(S.mode==='menu'||performance.now()-S.overAt>=(S.waitMs||5000))start()}
+function primary(){if(S.mode==='play')hop();else if(S.mode==='menu'||S.cardUp)start()}
 
 stage.addEventListener('pointerdown',e=>{if(e.target===go)return;e.preventDefault();primary()});
 go.addEventListener('click',e=>{e.stopPropagation();start()});
@@ -986,11 +1000,12 @@ document.getElementById('shotsave').addEventListener('click',async()=>{
   if(!shotBlob)return;const name='moon-hopper-'+Date.now()+'.png';
   // inside Claude: the page's own save, which asks the viewer to confirm
   if(dlNs){try{await dlNs.save({filename:name,data:shotBlob});shotMsg.textContent='Saved.';return}catch(err){if(err&&err.code==='declined')return;if(err&&err.code==='rate_limited'){shotMsg.textContent='One moment, then try again.';return}}}
-  // elsewhere (GitHub Pages or a file on your phone): share sheet, then a normal download
-  try{const f=new File([shotBlob],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Moon Hopper'});return}}catch(err){if(err&&err.name==='AbortError')return}
-  const a=document.createElement('a');a.href=shotUrl;a.download=name;document.body.appendChild(a);a.click();a.remove()});
+  // elsewhere (GitHub Pages or a file on your phone): saves the picture to the phone's Downloads, one press at a time (4.1: no share sheet, which glitched on some phones)
+  if(shotBusy)return;shotBusy=true;setTimeout(()=>{shotBusy=false},1500);
+  const a=document.createElement('a');a.href=shotUrl;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();shotMsg.textContent='Saved to your Downloads. You can also press and hold the picture to save it.'});
+let shotBusy=false;
 
-function boot(data){load();if(data&&data.best>S.best)S.best=data.best;bestEl.textContent=S.best;setSnd();size();placeFact();nextFact();requestAnimationFrame(frame)}
+function boot(data){setTimeout(prepNextFact,1500);load();if(data&&data.best>S.best)S.best=data.best;bestEl.textContent=S.best;setSnd();size();placeFact();nextFact();requestAnimationFrame(frame)}
 window.claude?.hot?.snapshot?.(()=>({best:S.best}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
