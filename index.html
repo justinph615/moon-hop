@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 3.4 -->
+<!-- Moon Hopper Version 3.5 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -824,7 +824,7 @@ function draw(){
     const rg=cx.createRadialGradient(Lx*kr*.45,Ly*kr*.45,kr*.05,0,0,kr*1.25);rg.addColorStop(0,'#ddd3c5');rg.addColorStop(.55,'#9a8f81');rg.addColorStop(1,'#4f473f');cx.fillStyle=rg;cx.fill();
     {cx.save();cx.clip();rockPath(Lx*kr*.14,Ly*kr*.14,1);cx.lineWidth=kr*.22;cx.strokeStyle='rgba(30,24,20,.35)';cx.stroke();// 3.4: darker edge on the shadow side
      cx.fillStyle='rgba(255,250,240,.35)';cx.beginPath();cx.ellipse(Lx*kr*.5,Ly*kr*.5,kr*.16,kr*.08,Math.atan2(Ly,Lx)+Math.PI/2,0,TAU);cx.fill();cx.restore()}// and a small glint on the lit side
-    cx.lineWidth=g.u*.01;cx.strokeStyle='#ff5d73';cx.stroke();
+    // 3.5: no stroke here; it was tracing the glint as a stray red ring. The outline is drawn after the craters.
     if(!k.holes){const n=1+Math.floor(Math.random()*5),hs=[];// 3.2: each rock gets its own 1 to 5 craters
       // 3.3: well spaced, and many rocks have one or two craters cut off by the rock's edge, like half holes
       {const ne=Math.min(n,[0,1,1,2,2][Math.floor(Math.random()*5)]),a0=rnd(0,TAU);for(let e=0;e<ne;e++){const a=a0+e*rnd(2.2,4),qr=rnd(.24,.34),d=rnd(.8,.92);hs.push([Math.cos(a)*d,Math.sin(a)*d,qr])}}// up to two craters cut off by the edge
