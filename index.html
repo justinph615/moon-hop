@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 3.2 -->
+<!-- Moon Hopper Version 3.3 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -434,6 +434,8 @@ const S={mode:'menu',t:0,ang:-Math.PI/2,ring:1,rf:1,speed:1.4,score:0,best:0,roc
 // stars in the sky
 // 2.6: a deeper sky: soft nebula glow and faint far dust (drawn once per screen size), stars at many depths drifting at their own speeds, and a few bright stars that sparkle
 const sky=Array.from({length:80},()=>{const z=Math.random();return{x:Math.random(),y:Math.random(),z,r:.35+z*1.3,p:rnd(0,TAU),f:rnd(.6,1.7)}});
+// 3.3: extra stars toward the left and right sides
+for(let i=0;i<36;i++){const z=Math.random()*.7,e=Math.random()*.2;sky.push({x:i%2?e:1-e,y:Math.random(),z,r:.35+z*1.2,p:rnd(0,TAU),f:rnd(.6,1.7)})}
 const bright=Array.from({length:5},()=>({x:Math.random(),y:Math.random(),r:rnd(.9,1.5),p:rnd(0,TAU),f:rnd(1.4,3.2),c:['#ffffff','#d6e4ff','#fff0cf','#ffffff'][Math.floor(Math.random()*4)]}));
 let bgc=null,bgKey='';
 function skyBack(){const k=W+'x'+H+'x'+dpr;if(bgc&&bgKey===k)return bgc;bgKey=k;bgc=bgc||document.createElement('canvas');bgc.width=Math.max(1,Math.round(W*dpr));bgc.height=Math.max(1,Math.round(H*dpr));
@@ -635,8 +637,8 @@ function spawnRock(){
 
 function shatter(x,y,g){// rock and moon smash together: rock chunks with white moon bits fused on, moon pieces and fine debris
   for(let i=0;i<15;i++){const a=i/15*TAU+rnd(-.25,.25),v=rnd(.5,1.2)*g.u*1.3,sz=g.kr*rnd(.3,.6),n=5+Math.floor(rnd(0,3)),pts=[];for(let k=0;k<n;k++){const t=k/n*TAU;pts.push([Math.cos(t)*sz*rnd(.6,1),Math.sin(t)*sz*rnd(.6,1)])}
-    const kind=i%3;// 0,1: rock chunk with a piece of white moon fused on; 2: pure moon piece
-    S.parts.push({x:x+Math.cos(a)*g.mr*.4,y:y+Math.sin(a)*g.mr*.4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(125,140),linger:1,dx:Math.cos(a)*g.u*rnd(.004,.012),dy:Math.sin(a)*g.u*rnd(.004,.012),age:0,col:kind===2?'#f4eedc':['#c4b9ab','#a59a8c','#857a6e'][Math.floor(rnd(0,3))],moon:kind===2,fuse:kind<2?{ox:rnd(-.35,.35)*sz,oy:rnd(-.35,.35)*sz,s:rnd(.4,.6)}:null,pts,rot:rnd(0,TAU),spin:rnd(-9,9)})}
+    const kind=i%3,fa=rnd(0,TAU);// 3.3: every chunk is rock with a rounded piece of white moon stuck on its edge like glue
+    S.parts.push({x:x+Math.cos(a)*g.mr*.4,y:y+Math.sin(a)*g.mr*.4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(125,140),linger:1,dx:Math.cos(a)*g.u*rnd(.004,.012),dy:Math.sin(a)*g.u*rnd(.004,.012),age:0,col:['#c4b9ab','#a59a8c','#857a6e'][Math.floor(rnd(0,3))],moon:false,fuse:{ox:Math.cos(fa)*sz*.5,oy:Math.sin(fa)*sz*.5,s:kind===2?rnd(.65,.8):rnd(.45,.6)},pts,rot:rnd(0,TAU),spin:rnd(-9,9)})}
   for(let i=0;i<36;i++){const a=rnd(0,TAU),v=rnd(.4,1.5)*g.u*1.5;S.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(122,138),linger:1,dx:Math.cos(a)*g.u*rnd(.003,.01),dy:Math.sin(a)*g.u*rnd(.003,.01),age:0,col:['#8f8476','#b3a898','#f4eedc'][Math.floor(rnd(0,3))],sz:g.u*rnd(.006,.012)})}
   // powder-like dust: a soft haze of fine grains that hangs in space
   for(let i=0;i<90;i++){const a=rnd(0,TAU),v=rnd(.05,.7)*g.u;S.parts.push({x:x+rnd(-1,1)*g.mr*.3,y:y+rnd(-1,1)*g.mr*.3,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(120,140),linger:1,dust:rnd(.18,.45),dx:Math.cos(a)*g.u*rnd(.002,.008),dy:Math.sin(a)*g.u*rnd(.002,.008),age:0,col:['#c9b8a4','#e8e0d0','#9a8676'][Math.floor(rnd(0,3))],sz:g.u*rnd(.002,.006)})}
@@ -816,13 +818,17 @@ function draw(){
     const rg=cx.createRadialGradient(Lx*kr*.45,Ly*kr*.45,kr*.05,0,0,kr*1.25);rg.addColorStop(0,'#ddd3c5');rg.addColorStop(.55,'#9a8f81');rg.addColorStop(1,'#4f473f');cx.fillStyle=rg;cx.fill();
     cx.lineWidth=g.u*.01;cx.strokeStyle='#ff5d73';cx.stroke();
     if(!k.holes){const n=1+Math.floor(Math.random()*5),hs=[];// 3.2: each rock gets its own 1 to 5 craters
-      for(let tr=0;tr<60&&hs.length<n;tr++){const qr=rnd(.1,n>3?.17:.25),a=rnd(0,TAU),d=rnd(0,.62-qr),qx=Math.cos(a)*d,qy=Math.sin(a)*d;if(hs.every(h=>Math.hypot(h[0]-qx,h[1]-qy)>h[2]+qr+.04))hs.push([qx,qy,qr])}k.holes=hs}
+      // 3.3: well spaced, and many rocks have one or two craters cut off by the rock's edge, like half holes
+      {const ne=Math.min(n,[0,1,1,2,2][Math.floor(Math.random()*5)]),a0=rnd(0,TAU);for(let e=0;e<ne;e++){const a=a0+e*rnd(2.2,4),qr=rnd(.15,.22),d=rnd(.78,.88);hs.push([Math.cos(a)*d,Math.sin(a)*d,qr])}}// up to two craters cut off by the edge
+      for(let tr=0;tr<200&&hs.length<n;tr++){const qr=rnd(.09,n>3?.15:.2),a=rnd(0,TAU),d=rnd(0,.66-qr),qx=Math.cos(a)*d,qy=Math.sin(a)*d;if(hs.every(h=>Math.hypot(h[0]-qx,h[1]-qy)>h[2]+qr+.16))hs.push([qx,qy,qr])}k.holes=hs}
+    cx.save();cx.beginPath();k.pts.forEach((q,j)=>{const a=j/k.pts.length*TAU;cx.lineTo(Math.cos(a)*g.kr*q,Math.sin(a)*g.kr*q)});cx.closePath();cx.clip();// craters stay inside the rock's outline
     for(const [qx,qy,qr] of k.holes){const X=qx*kr,Y=qy*kr,R=qr*kr;
       cx.save();cx.beginPath();cx.arc(X,Y,R,0,TAU);cx.clip();
       cx.fillStyle='rgba(55,48,42,.7)';cx.fillRect(X-R,Y-R,R*2,R*2);// shadowed bowl
       cx.fillStyle='rgba(150,138,124,.75)';cx.beginPath();cx.arc(X-Lx*R*.35,Y-Ly*R*.35,R*.85,0,TAU);cx.fill();// lit far side of the bowl
       cx.restore();
       cx.strokeStyle='rgba(240,230,215,.55)';cx.lineWidth=Math.max(.6,R*.18);cx.beginPath();cx.arc(X,Y,R,Math.atan2(-Ly,-Lx)-1.2,Math.atan2(-Ly,-Lx)+1.2);cx.stroke()}// bright rim facing the light
+    cx.restore();cx.beginPath();k.pts.forEach((q,j)=>{const a=j/k.pts.length*TAU;cx.lineTo(Math.cos(a)*g.kr*q,Math.sin(a)*g.kr*q)});cx.closePath();cx.lineWidth=g.u*.01;cx.strokeStyle='#ff5d73';cx.stroke();
     cx.restore();cx.globalAlpha=1}
   // trail
   for(const p of S.trail){const f=1-(t-p.t)/.35;if(f<=0)continue;cx.globalAlpha=f*.35;cx.fillStyle='#f4e9c8';cx.beginPath();cx.arc(p.x,p.y,g.mr*f*.8,0,TAU);cx.fill()}
@@ -847,7 +853,11 @@ function draw(){
   for(const p of S.parts){cx.globalAlpha=p.linger?(p.dust||1)*Math.min(1,Math.max(0,(p.life-p.age)/15)):Math.max(0,1-p.age/p.life);// lingering debris stays put for 2+ minutes, then fades over its last 15 s
 cx.fillStyle=p.col;cx.beginPath();
     if(p.pts){const c=Math.cos(p.rot),sn=Math.sin(p.rot);p.pts.forEach((q,k)=>{const X=p.x+q[0]*c-q[1]*sn,Y=p.y+q[0]*sn+q[1]*c;k?cx.lineTo(X,Y):cx.moveTo(X,Y)});cx.closePath();cx.fill();cx.strokeStyle=p.moon?'rgba(190,175,140,.9)':'#ff5d73';cx.lineWidth=1;cx.stroke();
-      if(p.fuse){const f=p.fuse;cx.fillStyle='#f4eedc';cx.beginPath();p.pts.forEach((q,k)=>{const qx=f.ox+q[0]*f.s,qy=f.oy+q[1]*f.s,X=p.x+qx*c-qy*sn,Y=p.y+qx*sn+qy*c;k?cx.lineTo(X,Y):cx.moveTo(X,Y)});cx.closePath();cx.fill()}}
+      if(p.fuse){const f=p.fuse,P2=p.pts.map(q=>{const qx=f.ox+q[0]*f.s,qy=f.oy+q[1]*f.s;return[p.x+qx*c-qy*sn,p.y+qx*sn+qy*c]}),N=P2.length;
+        // 3.3: a smooth, rounded blob of white moon (curves through the midpoints), with a soft gluey seam and a shine
+        cx.beginPath();const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];let m0=mid(P2[N-1],P2[0]);cx.moveTo(m0[0],m0[1]);for(let k=0;k<N;k++){const m1=mid(P2[k],P2[(k+1)%N]);cx.quadraticCurveTo(P2[k][0],P2[k][1],m1[0],m1[1])}cx.closePath();
+        cx.fillStyle='#f4eedc';cx.fill();cx.strokeStyle='rgba(215,200,165,.8)';cx.lineWidth=1.2;cx.stroke();
+        const hx=p.x+f.ox*c-f.oy*sn,hy=p.y+f.ox*sn+f.oy*c;cx.fillStyle='rgba(255,255,255,.6)';cx.beginPath();cx.arc(hx-1,hy-1,Math.max(.8,Math.abs(p.pts[0][0])*f.s*.25),0,TAU);cx.fill()}}
     else if(p.puff){const R=p.sz*(1+p.grow*p.age),pg2=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,R);pg2.addColorStop(0,'rgba('+p.col+',.32)');pg2.addColorStop(.6,'rgba('+p.col+',.12)');pg2.addColorStop(1,'rgba('+p.col+',0)');cx.fillStyle=pg2;cx.arc(p.x,p.y,R,0,TAU);cx.fill()}
     else{cx.arc(p.x,p.y,(p.sz||g.u*.014)*(1+(p.grow||0)*p.age),0,TAU);cx.fill()}}
   cx.globalAlpha=1;
