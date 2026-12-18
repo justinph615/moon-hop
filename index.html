@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 4.1 -->
+<!-- Moon Hopper Version 4.2 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -55,7 +55,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #card:not(.mini) #cp{grid-column:1;margin:0;font-size:16px;line-height:1.25;color:#ff9f43}
 #card:not(.mini) #go{grid-column:2;grid-row:1}
 #card:not(.mini) #go{font-size:15px;min-height:42px;padding:0 16px;border-radius:10px;box-shadow:0 3px 0 rgba(170,78,14,.85),0 6px 10px rgba(0,0,0,.45),inset 0 2px 1px rgba(255,255,255,.55),inset 0 -3px 4px rgba(140,60,8,.3)}
-h1{margin:0!important;cursor:pointer;color:#f4eedc;text-shadow:0 0 .1em rgba(220,225,240,.32),0 0 .28em rgba(170,180,210,.18)}h1 .o{position:relative;display:inline-block}#shot{margin:0 auto;display:flex;align-items:center;justify-content:center;color:#a9b3e0;background:#161d55;border:1px solid #2a3480;border-radius:12px;width:44px;height:44px;padding:0;cursor:pointer;flex:0 0 auto}#shot svg{width:24px;height:24px}@media (max-width:420px){header{gap:8px!important;padding-left:12px!important;padding-right:12px!important}#shot{width:38px;height:38px}#snd{padding:0 9px!important}}#shotview{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}#shotview[hidden]{display:none}#shotview img{max-width:100%;max-height:70vh;border-radius:12px;border:1px solid #2f3a8c;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}#shotview p{margin:0;color:#a9b3e0;font-size:14px;text-align:center}#shotview .row{display:flex;gap:10px}#shotview button{font:600 15px Fredoka,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:10px;border:0;cursor:pointer}#shotsave{background:#ffd166;color:#241a00}#shotclose{background:#161d55;color:#f4eedc;border:1px solid #2a3480!important}h1 .o i{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:rgba(150,153,163,.5);box-shadow:inset .012em .012em 0 rgba(90,93,102,.45);pointer-events:none}
+h1{margin:0!important;cursor:pointer;color:#f4eedc;text-shadow:0 0 .1em rgba(220,225,240,.32),0 0 .28em rgba(170,180,210,.18)}h1 .o{position:relative;display:inline-block}#shot{margin:0 auto;display:flex;align-items:center;justify-content:center;color:#a9b3e0;background:#161d55;border:1px solid #2a3480;border-radius:12px;width:44px;height:44px;padding:0;cursor:pointer;flex:0 0 auto}#shot svg{width:24px;height:24px}@media (max-width:420px){header{gap:8px!important;padding-left:12px!important;padding-right:12px!important}#shot{width:38px;height:38px}#snd{padding:0 9px!important}}#shotview{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}#shotview[hidden]{display:none}#shotview img{max-width:100%;max-height:70vh;border-radius:12px;border:1px solid #2f3a8c;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}#shotview p{margin:0;color:#a9b3e0;font-size:14px;text-align:center}#shotview .row{display:flex;gap:10px}#shotview button{font:600 15px Fredoka,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:10px;border:0;cursor:pointer}#shotsave{background:#ffd166;color:#241a00}#shotshare{background:#2a3480;color:#f4eedc}#shotclose{background:#161d55;color:#f4eedc;border:1px solid #2a3480!important}h1 .o i{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:rgba(150,153,163,.5);box-shadow:inset .012em .012em 0 rgba(90,93,102,.45);pointer-events:none}
 #card h2{margin:0 0 4px;font-size:24px;line-height:1.05;color:var(--ink)}
 #card p{margin:0 0 12px;color:var(--soft);font-size:14px}
 #card .big{font-size:48px;font-weight:700;color:var(--gold);margin:0}
@@ -633,7 +633,7 @@ function pos(g,ring,a,rad){const r=rad??g.r[ring];return[g.cx+Math.cos(a)*r,g.cy
 // 3.8: the wait before Play again is 5 s after the first game, 2.5 s after the second, then 1.25 s from the third game on
 function waitMs(){return 5000/Math.pow(2,Math.min(Math.max(gameNo-1,0),2))}
 // 4.1: the ending plays at normal speed after the first game, twice as fast after the second, four times as fast from the third on
-function tearSpeed(){return 5000/waitMs()}
+function tearSpeed(){return 1}/* 4.2: the tear and its flight to the star play at the same speed every game */
 function reset(){gameNo++;Object.assign(S,{mode:'play',t:0,ang:-Math.PI/2,ring:1,rf:1,speed:1.4,score:0,rocks:[],star:null,spawn:1.1,parts:[],trail:[],shake:0});newStar();nextFact();tStart=performance.now();tAcc=0;tRun=true;hidAt=0;scoreEl.textContent='0';card.hidden=true}
 
 function newStar(){for(let i=0;i<20;i++){const ring=Math.random()<.5?0:1,a=norm(S.ang+rnd(1.6,4.6));if(S.rocks.some(k=>k.ring===ring&&adist(k.a,a)<.45))continue;S.star={ring,a,born:S.t};return}S.star={ring:S.ring^1,a:norm(S.ang+3),born:S.t}}
@@ -649,7 +649,7 @@ function spawnRock(){
     if(S.star&&S.star.ring===ring&&adist(S.star.a,a)<.4)continue;
     const smooth=Math.random()<.4,pts=Array.from({length:8},(_,j)=>smooth?rnd(.88,1.05):rnd(.78,1.08));// 3.6: about 2 in 5 rocks have smooth, curved edges
     // 3.9: from 7 stars on, about 1 rock in 10 is black with gray craters, and never more than 2 black rocks at once
-    const black=S.score>=7&&S.rocks.filter(k=>k.black).length<2&&Math.random()<1/10;
+    const black=S.score>=7&&S.rocks.filter(k=>k.black).length<3&&Math.random()<1/9;/* 4.2: 1 rock in 9, up to 3 at once */
     S.rocks.push({ring,a,born:S.t,warn:.7,life:rnd(4.5,7),rot:rnd(0,TAU),spin:rnd(-2,2),pts,smooth,black});
     return;
   }
@@ -676,7 +676,7 @@ function burst(x,y,col,n,sp){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(.3,1)
 function hop(){if(S.mode!=='play')return;S.ring^=1;S.lastHop=S.t;tone(S.ring?520:390,.12,'triangle',.1,S.ring?700:300)}
 
 let gameNo=0;
-function over(hit){const myGame=gameNo;tAcc=performance.now()-tStart;tRun=false;tmEl.textContent=fmtT(tAcc);S.mode='over';S.trail=[];S.overAt=performance.now();S.waitMs=waitMs();S.tsp=tearSpeed();S.cardUp=false;S.cardAt=S.overAt+26000/S.tsp;S.tearDone=false;S.tearFrom=null;S.tearEnd=0;S.tearRun=0;S.evapAt=0;S.backAt=0;S.backPos=null;S.cleared=0;S.tearLook=0;S.tearXY=null;S.eyeA=null;S.eyeV=0;S.eyeT=0;S.shake=reduce?0:14;const g=geo(),m=pos(g,0,S.ang,g.r[0]+(g.r[1]-g.r[0])*S.rf);if(hit){const p=pos(g,hit.ring,hit.a),x=(p[0]+m[0])/2,y=(p[1]+m[1])/2;S.rocks=S.rocks.filter(k=>k!==hit);shatter(x,y,g,hit.black);burst(x,y,'#f4eedc',18,g.u*.9);burst(x,y,'#ff5d73',10,g.u*.8)}tone(180,.45,'sawtooth',.12,60);
+function over(hit){const myGame=gameNo;tAcc=performance.now()-tStart;tRun=false;tmEl.textContent=fmtT(tAcc);S.mode='over';S.trail=[];S.overAt=performance.now();S.waitMs=waitMs();S.tsp=tearSpeed();S.cardUp=false;S.cardAt=gameNo>=2?S.overAt+3000:S.overAt+26000;/* 4.2: from the second game on, Play again shows 3 s after the crash */S.tearDone=false;S.tearFrom=null;S.tearEnd=0;S.tearRun=0;S.evapAt=0;S.backAt=0;S.backPos=null;S.cleared=0;S.tearLook=0;S.tearXY=null;S.eyeA=null;S.eyeV=0;S.eyeT=0;S.shake=reduce?0:14;const g=geo(),m=pos(g,0,S.ang,g.r[0]+(g.r[1]-g.r[0])*S.rf);{const sp=S.star?pos(g,S.star.ring,S.star.a):null;S.tearL=!!sp&&sp[0]<g.cx;S.tearUp=!!sp&&sp[1]<g.cy-g.P*.14}/* 4.2: the tear comes from the eye on the star's side, and goes straight up when the star is above the eyes */if(hit){const p=pos(g,hit.ring,hit.a),x=(p[0]+m[0])/2,y=(p[1]+m[1])/2;S.rocks=S.rocks.filter(k=>k!==hit);shatter(x,y,g,hit.black);burst(x,y,'#f4eedc',18,g.u*.9);burst(x,y,'#ff5d73',10,g.u*.8)}tone(180,.45,'sawtooth',.12,60);
   const nb=S.score>S.best;if(nb){S.best=S.score;save();bestEl.textContent=S.best}
   S.showCard=()=>{if(myGame!==gameNo||S.mode!=='over'||S.cardUp)return;S.cardUp=true;ct.textContent=S.score<=1?'Bonkers!':nb?'New best!':S.score>=20?'Out of this world!':S.score>=10?'Stellar!':S.score>=5?'Great hopping!':'Nice job!';cp.textContent=nb&&S.score>0?'Your moon set a new record.':'Your moon hit a rock. Best so far: '+S.best+'.';cs.hidden=false;cs.textContent='You scored '+S.score+(S.score===1?' star!':' stars!');go.textContent='Play again';ck.textContent='Tap, or press space, to try again.';card.classList.add('mini');card.hidden=false;ctm.hidden=false;ctm.textContent='Time: '+fmtT(tAcc);if(usedKeys)go.focus({preventScroll:true});prepNextFact()}}
 
@@ -686,7 +686,7 @@ function update(dt){
   S.ang=norm(S.ang+S.speed*dt);
   S.rf+=(S.ring-S.rf)*Math.min(1,dt*20);
   const g=geo(),mrad=g.r[0]+(g.r[1]-g.r[0])*S.rf,m=pos(g,0,S.ang,mrad);
-  S.trail.push({x:m[0],y:m[1],t:S.t});while(S.trail.length&&S.t-S.trail[0].t>.25)S.trail.shift();
+  S.trail.push({x:m[0],y:m[1],t:S.t});while(S.trail.length&&S.t-S.trail[0].t>.35)S.trail.shift();
   S.spawn-=dt;if(S.spawn<=0){spawnRock();S.spawn=Math.max(.45,1.5-S.score*.045)}
   S.rocks=S.rocks.filter(k=>S.t-k.born<k.life);
   for(const k of S.rocks){k.rot+=k.spin*dt;const age=S.t-k.born;if(age<k.warn||age>k.life-.3)continue;const p=pos(g,k.ring,k.a);if(Math.hypot(p[0]-m[0],p[1]-m[1])<g.mr+g.kr*.82){over(k);return}}
@@ -826,22 +826,22 @@ function draw(){
   // tear: 3 s after the crash a tear wells up at the outer corner of the moon's own left eye (on the right as you look),
   // runs down the cheek leaving a wet streak, leaves the face spinning slowly and floats straight into the star without stopping;
   // as it sinks in, the star turns tear-blue and evaporates; the streak stays on the cheek a few seconds longer, then dries
-  if(S.mode==='over'&&!S.tearDone){const P=g.P,s2=(performance.now()-S.overAt)/1000*(S.tsp||1)-3;
+  if(S.mode==='over'&&!S.tearDone){const P=g.P,sd=S.tearL?-1:1,up=!!S.tearUp,T0=up?1.8:4,s2=(performance.now()-S.overAt)/1000*(S.tsp||1)-3;
     if(s2>0){const sm=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)},
-      erS=P*.19*(1+.14*(1-S.mood)),eX=g.cx+P*.34,eY=g.cy-P*.14,rx0=eX+Math.cos(.92)*erS,ry0=eY+Math.sin(.92)*erS,Dm=P*.06,
-      ax=rx0,ay=ry0+Dm*1.75,bx=g.cx+P*.66,by=g.cy+P*.3,xE=g.cx+P*.6,yE=g.cy+P*.8,// 4.0: starts as a drop hanging from the lower outer corner of the eye
+      erS=P*.19*(1+.14*(1-S.mood)),eX=g.cx+sd*P*.34,eY=g.cy-P*.14,rx0=eX+sd*Math.cos(.92)*erS,ry0=eY+Math.sin(.92)*erS,Dm=P*.06,
+      ax=rx0,ay=ry0+Dm*1.75,bx=g.cx+sd*P*.66,by=g.cy+P*.3,xE=g.cx+sd*P*.6,yE=g.cy+P*.8,xS=up?ax:xE,yS=up?ay:yE,// 4.0: starts as a drop hanging from the lower outer corner of the eye
       path=u=>{const v=1-u;return[v*v*ax+2*v*u*bx+u*u*xE,v*v*ay+2*v*u*by+u*u*yE]};
       let x=ax,y=ay,al=1,D=P*.06,rot=0,st=1,run=0;
       // 4.0: first the eye fills with water along its lower lid, then a drop grows down from the corner, then it runs
       {const pa=s2<.9?sm(s2/.9):s2<1.8?1:Math.max(0,1-(s2-1.8)/1.2);if(pa>0){cx.save();cx.lineCap='round';cx.strokeStyle='rgba(170,210,245,'+(.55*pa)+')';cx.lineWidth=P*.028*(.5+.5*pa);cx.beginPath();cx.arc(eX,eY,erS*.8,.18*Math.PI,.82*Math.PI);cx.stroke();cx.strokeStyle='rgba(255,255,255,'+(.5*pa)+')';cx.lineWidth=P*.008;cx.beginPath();cx.arc(eX,eY,erS*.76,.3*Math.PI,.6*Math.PI);cx.stroke();cx.restore()}}
       if(s2<.9){al=0}// only the watery lid shows at first
       else if(s2<1.8){const f=sm((s2-.9)/.9);D=Dm*(.3+.7*f);x=rx0;y=ry0+D*1.75;st=1+.12*f;al=Math.min(1,(s2-.9)/.25)}// the drop swells down from the corner, its tip staying at the eye
-      else if(s2<4){run=sm((s2-1.8)/2.2);[x,y]=path(run);st=1.12+.08*Math.sin(Math.PI*run)}// runs down the cheek
-      else{run=1;if(S.tearFrom===null)S.tearFrom=S.star?{ring:S.star.ring,a:S.star.a}:false;const e=s2-4;
+      else if(!up&&s2<4){run=sm((s2-1.8)/2.2);[x,y]=path(run);st=1.12+.08*Math.sin(Math.PI*run)}// runs down the cheek
+      else{run=up?0:1;if(S.tearFrom===null)S.tearFrom=S.star?{ring:S.star.ring,a:S.star.a}:false;const e=s2-T0;
         // 2.4: once off the face it first falls straight down for half a second, round end first, then spins and heads for the star
-        const FALL=.5,fallY=v=>P*.35*v*v,vF=P*.7*FALL,tau=.35;
-        if(S.tearFrom&&e<FALL){x=xE;y=yE+fallY(e);st=1+.08*e}
-        else if(S.tearFrom){const e1=e-FALL,xF=xE,yF=yE+fallY(FALL),tp=pos(g,S.tearFrom.ring,S.tearFrom.a),dist=Math.hypot(tp[0]-xF,tp[1]-yF),dur=Math.max(3.2,dist/(P*.42)),ux=(xF-tp[0])/(dist||1),uy=(yF-tp[1])/(dist||1),cxp=tp[0]+ux*g.sr*.6,cyp=tp[1]+uy*g.sr*.6,
+        const FALL=up?0:.5,fallY=v=>P*.35*v*v,vF=P*.7*FALL,tau=.35;
+        if(S.tearFrom&&e<FALL){x=xS;y=yS+fallY(e);st=1+.08*e}
+        else if(S.tearFrom){const e1=e-FALL,xF=xS,yF=yS+fallY(FALL),tp=pos(g,S.tearFrom.ring,S.tearFrom.a),dist=Math.hypot(tp[0]-xF,tp[1]-yF),dur=Math.max(3.2,dist/(P*.42)),ux=(xF-tp[0])/(dist||1),uy=(yF-tp[1])/(dist||1),cxp=tp[0]+ux*g.sr*.6,cyp=tp[1]+uy*g.sr*.6,
             // easing: starts gently, then keeps a steady speed all the way in, so it never stops at the star
             ea=.3,ec=1/(2*ea-ea*ea),ease=v=>v<ea?ec*v*v:ec*(ea*ea+2*ea*(v-ea)),u=Math.min(1,e1/dur),k=ease(u);
           rot=e1*1.7;// spins slowly and steadily on its way to the star
@@ -857,7 +857,7 @@ function draw(){
       if(!S.tearDone&&al>0)drawTear(x,y,D,al,rot,st)}}
   // the wet streak on the cheek stays until a few seconds after the star vanishes, then dries away
   if(S.mode==='over'&&S.tearRun>.02){const P=g.P,dry=S.tearEnd?(performance.now()-S.tearEnd)/1000:0,tr=dry<3?1:Math.max(0,1-(dry-3)/2);
-    if(tr>0){const erS=P*.19*(1+.14*(1-S.mood)),ax=g.cx+P*.34+Math.cos(.92)*erS,ay=g.cy-P*.14+Math.sin(.92)*erS+P*.06*1.75,bx=g.cx+P*.66,by=g.cy+P*.3,xE=g.cx+P*.6,yE=g.cy+P*.8,run=S.tearRun;
+    if(tr>0){const sd=S.tearL?-1:1,erS=P*.19*(1+.14*(1-S.mood)),ax=g.cx+sd*(P*.34+Math.cos(.92)*erS),ay=g.cy-P*.14+Math.sin(.92)*erS+P*.06*1.75,bx=g.cx+sd*P*.66,by=g.cy+P*.3,xE=g.cx+sd*P*.6,yE=g.cy+P*.8,run=S.tearRun;
       cx.save();cx.lineCap='round';cx.strokeStyle='rgba(205,228,250,'+(.24*tr)+')';cx.lineWidth=P*.035;cx.beginPath();
       for(let q=0;q<=20;q++){const u=run*q/20,v=1-u,px=v*v*ax+2*v*u*bx+u*u*xE,py=v*v*ay+2*v*u*by+u*u*yE;q?cx.lineTo(px,py):cx.moveTo(px,py)}cx.stroke();
       cx.strokeStyle='rgba(255,255,255,'+(.2*tr)+')';cx.lineWidth=P*.01;cx.stroke();cx.restore()}}
@@ -891,7 +891,7 @@ function draw(){
     cx.restore();rockOutline(k,0,0,g.kr);cx.lineWidth=g.u*.01;cx.strokeStyle='#ff5d73';cx.stroke();
     cx.restore();cx.globalAlpha=1}
   // trail
-  for(const p of S.trail){const f=1-(t-p.t)/.25;if(f<=0)continue;cx.globalAlpha=f*.25;/* 4.1: shorter, fainter trail behind the moon */cx.fillStyle='#f4e9c8';cx.beginPath();cx.arc(p.x,p.y,g.mr*f*.8,0,TAU);cx.fill()}
+  for(const p of S.trail){const f=1-(t-p.t)/.35;if(f<=0)continue;cx.globalAlpha=f*.35;/* 4.2: the full trail behind the little moon is back */cx.fillStyle='#f4e9c8';cx.beginPath();cx.arc(p.x,p.y,g.mr*f*.8,0,TAU);cx.fill()}
   cx.globalAlpha=1;
   // moon
   if(S.mode!=='over'){
@@ -978,7 +978,7 @@ ttl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDef
 // screenshot: the game board with the title and score on top, shown so it can be saved or shared
 const shot=document.getElementById('shot');
 const view=document.createElement('div');view.id='shotview';view.hidden=true;
-view.innerHTML='<img alt="Moon Hopper screenshot"><p>Tap Save, or press and hold the picture to save it.</p><div class="row"><button id="shotsave" type="button">Save</button><button id="shotclose" type="button">Close</button></div>';
+view.innerHTML='<img alt="Moon Hopper screenshot"><p>Tap Save, or press and hold the picture to save it.</p><div class="row"><button id="shotsave" type="button">Save</button><button id="shotshare" type="button">Share</button><button id="shotclose" type="button">Close</button></div>';
 document.body.appendChild(view);
 const vimg=view.querySelector('img');let shotBlob=null,shotUrl='';
 function takeShot(){
@@ -1003,7 +1003,16 @@ document.getElementById('shotsave').addEventListener('click',async()=>{
   // elsewhere (GitHub Pages or a file on your phone): saves the picture to the phone's Downloads, one press at a time (4.1: no share sheet, which glitched on some phones)
   if(shotBusy)return;shotBusy=true;setTimeout(()=>{shotBusy=false},1500);
   const a=document.createElement('a');a.href=shotUrl;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();shotMsg.textContent='Saved to your Downloads. You can also press and hold the picture to save it.'});
-let shotBusy=false;
+let shotBusy=false,shareBusy=false;
+// 4.2: Share sends the picture to another app (in the Android app through the phone's share menu); one press at a time
+const shareBtn=document.getElementById('shotshare');
+function canShareShot(){if(window.MoonHopperApp&&MoonHopperApp.shareImage)return true;try{return !!(navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'],{type:'image/png'})],'t.png',{type:'image/png'})]}))}catch(e){return false}}
+shareBtn.hidden=!canShareShot();
+shareBtn.addEventListener('click',async()=>{if(!shotBlob||shareBusy)return;shareBusy=true;const name='moon-hopper-'+Date.now()+'.png';
+  try{if(window.MoonHopperApp&&MoonHopperApp.shareImage){const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(shotBlob)});if(!MoonHopperApp.shareImage(d,name))shotMsg.textContent='Could not open sharing. Use Save instead.';return}
+    const f=new File([shotBlob],name,{type:'image/png'});await navigator.share({files:[f],title:'Moon Hopper'})}
+  catch(err){if(!(err&&err.name==='AbortError'))shotMsg.textContent='Sharing is not available here. Use Save instead.'}
+  finally{setTimeout(()=>{shareBusy=false},800)}});
 
 function boot(data){setTimeout(prepNextFact,1500);load();if(data&&data.best>S.best)S.best=data.best;bestEl.textContent=S.best;setSnd();size();placeFact();nextFact();requestAnimationFrame(frame)}
 window.claude?.hot?.snapshot?.(()=>({best:S.best}));
