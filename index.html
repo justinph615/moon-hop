@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 2.8 -->
+<!-- Moon Hopper Version 2.9 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -35,31 +35,31 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #card.mini{bottom:auto;transform:translateX(-50%);width:auto;max-width:calc(100% - 24px);display:grid;grid-template-columns:auto auto;align-items:center;column-gap:18px;text-align:left;padding:6px 6px 6px 12px;border-radius:12px;background:transparent;border-color:transparent;box-shadow:none}/* 2.6: never an outline or box, on any screen shape */
 #card.mini h2,#card.mini #cs{text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.9),0 0 12px rgba(0,0,0,.7)}
 #card.mini h2{font-size:13px;margin:0;white-space:nowrap;grid-column:1}
-#card.mini #cs{grid-column:1;font-size:12px;font-weight:600;white-space:nowrap}
+#card.mini #cs{grid-column:1;font-size:12px;font-weight:600;white-space:nowrap;color:#ff9f43}/* 2.9: orange */
 #card.mini #go{grid-column:2;grid-row:1/span 2}
 #card.mini #cp,#card.mini #ctm,#card.mini .keys{display:none}
-#card.mini #go{font-size:13px;min-height:32px;padding:0 11px;border-radius:10px;box-shadow:0 3px 0 rgba(168,116,26,.85),0 6px 10px rgba(0,0,0,.45),inset 0 2px 1px rgba(255,255,255,.55),inset 0 -3px 4px rgba(140,88,8,.3);white-space:nowrap}
+#card.mini #go{font-size:13px;min-height:32px;padding:0 11px;border-radius:10px;box-shadow:0 3px 0 rgba(170,78,14,.85),0 6px 10px rgba(0,0,0,.45),inset 0 2px 1px rgba(255,255,255,.55),inset 0 -3px 4px rgba(140,60,8,.3);white-space:nowrap}
 /* 2.2: when it fits, the replay bar sits between the two dashed orbits, on a curved backing drawn on the canvas.
    2.3: its text is straight and grows (--rf) to fill the band */
-#card.mini.ring{background:transparent;border-color:transparent;box-shadow:none;column-gap:calc(var(--rf,13px) * 1.4)}
+#card.mini.ring{background:transparent;border-color:transparent;box-shadow:none;column-gap:calc(var(--rf,13px) * .8)}/* 2.9: closer together, so the bar stays near the bottom of the band */
 #card.mini.ring h2{font-size:calc(var(--rf,13px) * 1.15)}
 #card.mini.ring #cs{font-size:var(--rf,13px)}
 #card.mini.ring #go{font-size:calc(var(--rf,13px) * 1.1);min-height:calc(var(--rf,13px) * 2.5);padding:0 calc(var(--rf,13px) * .9);transform:translateY(var(--dyR,0px))}
 #card.mini.ring #go:active{transform:translateY(calc(var(--dyR,0px) + 3px))}
-#card.mini #go:active{box-shadow:0 0 0 rgba(168,116,26,.85),0 2px 4px rgba(0,0,0,.45),inset 0 2px 3px rgba(140,88,8,.35)}
+#card.mini #go:active{box-shadow:0 0 0 rgba(170,78,14,.85),0 2px 4px rgba(0,0,0,.45),inset 0 2px 3px rgba(140,60,8,.35)}
 #card.mini.ring h2,#card.mini.ring #cs{transform:translateY(var(--dyL,0px))}
 #card:not(.mini){width:min(290px,calc(100% - 24px));padding:14px 10px 14px 16px;border-radius:14px;background:rgba(13,18,56,.6);display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;text-align:left}
 #card:not(.mini) h2{display:none}
-#card:not(.mini) #cp{grid-column:1;margin:0;font-size:16px;line-height:1.25}
+#card:not(.mini) #cp{grid-column:1;margin:0;font-size:16px;line-height:1.25;color:#ff9f43}
 #card:not(.mini) #go{grid-column:2;grid-row:1}
-#card:not(.mini) #go{font-size:15px;min-height:42px;padding:0 16px;border-radius:10px;box-shadow:0 3px 0 rgba(168,116,26,.85),0 6px 10px rgba(0,0,0,.45),inset 0 2px 1px rgba(255,255,255,.55),inset 0 -3px 4px rgba(140,88,8,.3)}
+#card:not(.mini) #go{font-size:15px;min-height:42px;padding:0 16px;border-radius:10px;box-shadow:0 3px 0 rgba(170,78,14,.85),0 6px 10px rgba(0,0,0,.45),inset 0 2px 1px rgba(255,255,255,.55),inset 0 -3px 4px rgba(140,60,8,.3)}
 h1{margin:0!important;cursor:pointer;color:#f4eedc;text-shadow:0 0 .1em rgba(220,225,240,.32),0 0 .28em rgba(170,180,210,.18)}h1 .o{position:relative;display:inline-block}#shot{margin:0 auto;display:flex;align-items:center;justify-content:center;color:#a9b3e0;background:#161d55;border:1px solid #2a3480;border-radius:12px;width:44px;height:44px;padding:0;cursor:pointer;flex:0 0 auto}#shot svg{width:24px;height:24px}@media (max-width:420px){header{gap:8px!important;padding-left:12px!important;padding-right:12px!important}#shot{width:38px;height:38px}#snd{padding:0 9px!important}}#shotview{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}#shotview[hidden]{display:none}#shotview img{max-width:100%;max-height:70vh;border-radius:12px;border:1px solid #2f3a8c;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}#shotview p{margin:0;color:#a9b3e0;font-size:14px;text-align:center}#shotview .row{display:flex;gap:10px}#shotview button{font:600 15px Fredoka,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:10px;border:0;cursor:pointer}#shotsave{background:#ffd166;color:#241a00}#shotclose{background:#161d55;color:#f4eedc;border:1px solid #2a3480!important}h1 .o i{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:rgba(150,153,163,.5);box-shadow:inset .012em .012em 0 rgba(90,93,102,.45);pointer-events:none}
 #card h2{margin:0 0 4px;font-size:24px;line-height:1.05;color:var(--ink)}
 #card p{margin:0 0 12px;color:var(--soft);font-size:14px}
 #card .big{font-size:48px;font-weight:700;color:var(--gold);margin:0}
-#go{font:700 20px Fredoka,system-ui,sans-serif;color:#241a00;border-radius:16px;min-height:52px;padding:0 32px;cursor:pointer;background:linear-gradient(180deg,rgba(255,226,138,.9),rgba(238,178,52,.78));border:1px solid rgba(255,245,214,.6);text-shadow:0 1px 0 rgba(255,250,230,.45);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);box-shadow:0 5px 0 rgba(168,116,26,.85),0 9px 16px rgba(0,0,0,.45),inset 0 2px 1px rgba(255,255,255,.55),inset 0 -3px 4px rgba(140,88,8,.3)}/* 2.6: a little 3D and a little see-through */
-#go:active{transform:translateY(3px);box-shadow:0 2px 0 #c99a2e}
-button:focus{outline:none}button:focus-visible{outline:2px solid rgba(255,226,138,.55);outline-offset:3px}/* 2.7: no teal ring after a tap; a soft gold one only for keyboard use */
+#go{font:700 20px Fredoka,system-ui,sans-serif;color:#2a1000;border-radius:16px;min-height:52px;padding:0 32px;cursor:pointer;background:linear-gradient(180deg,rgba(255,178,92,.92),rgba(240,120,30,.8));border:1px solid rgba(255,225,190,.6);text-shadow:0 1px 0 rgba(255,235,210,.45);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);box-shadow:0 5px 0 rgba(170,78,14,.85),0 9px 16px rgba(0,0,0,.45),inset 0 2px 1px rgba(255,255,255,.55),inset 0 -3px 4px rgba(140,60,8,.3)}/* 2.6: a little 3D and a little see-through */
+#go:active{transform:translateY(3px);box-shadow:0 2px 0 #c9661e}
+button:focus{outline:none}button:focus-visible{outline:2px solid rgba(255,170,90,.55);outline-offset:3px}/* 2.7: no teal ring after a tap; a soft gold one only for keyboard use */
 #fact{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 #tm{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);pointer-events:none;font:600 22px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;color:#ffe44d;background:rgba(13,18,56,.75);border:1px solid #2a3480;border-radius:12px;padding:7px 12px;white-space:nowrap}
 #ctm{margin:-8px 0 16px;color:#f4eedc;font-variant-numeric:tabular-nums}
@@ -504,7 +504,7 @@ function planFact(fs,g){const lh=fs*1.5,hw=W/2-Math.max(6,W*.02),r0=g.P*1.32+fs*
   return{ok,placed,fs}}
 let pick=[0,1,2,3];// English stays top left; the other three corners cycle through the other nine languages
 let others=[1,2,3,4,5,6,7,8,9],grp=-1;
-const LNAME={en:'English',es:'Español',it:'Italiano',ja:'日本語',zh:'中文',ko:'한국어',ar:'العربية',he:'עברית',hi:'हिन्दी',ml:'മലയാളം'};// 2.8: language names shown in each corner
+const LNAME={en:'English',es:'Spanish',it:'Italian',ja:'Japanese',zh:'Chinese',ko:'Korean',ar:'Arabic',he:'Hebrew',hi:'Hindi',ml:'Malayalam'};// 2.8: language names shown in each corner (2.9: in English)
 const LABEL={en:'Fun Fact:',es:'Dato curioso:',it:'Curiosità:',ja:'豆知識：',zh:'趣味知识：',ko:'재미있는 사실:',ar:'حقيقة ممتعة:',he:'עובדה מעניינת:',hi:'रोचक तथ्य:',ml:'കൗതുകം:'};
 const factText=li=>{const l=LANGS[li][0],sep=(l==='ja'||l==='zh')?'':' ';return LABEL[l]+sep+(fact[li]||fact[0])};
 function rotateLangs(){const n=Math.floor(performance.now()/5000)%3;if(n===grp)return;grp=n;pick=[0,...others.slice(n*3,n*3+3)];factDirty=true}
@@ -588,7 +588,7 @@ function buildFact(){factDirty=false;if(!W)return;fcv.width=Math.max(1,Math.roun
       const put=(str,px,mag)=>{if(!str)return;fc.shadowColor=mag?'rgba(255,60,220,.85)':'rgba(255,248,230,.55)';fc.fillStyle=mag?'#ff4fdc':'#f4eedc';fc.fillText(str,px,y)};
       if(rtl){put(p1,L+lw,true);put(p2,L+lw-w1,false)}else{put(p1,L,true);put(p2,L+w1,false)}});
     // 2.8: the language's own name, small and soft, above the top text or below the bottom text, on the corner's side
-    fc.font=fontFor(l,tagFs);fc.direction=rtl?'rtl':'ltr';fc.textAlign=right?'right':'left';if(rtl)fc.textAlign=right?'left':'right';fc.shadowBlur=0;fc.fillStyle='#b8b2dc';
+    fc.font=fontFor('en',tagFs);fc.direction=rtl?'rtl':'ltr';fc.textAlign=right?'right':'left';if(rtl)fc.textAlign=right?'left':'right';fc.shadowBlur=0;fc.fillStyle='#b8b2dc';
     {const ty=bottom?y0+(lines.length-1)*lh+lh/2+tagH/2:y0-lh/2-tagH/2;fc.save();fc.direction='ltr';fc.textAlign=right?'right':'left';fc.fillText(LNAME[l],x,ty);fc.restore()}});
   fc.setTransform(1,0,0,1,0,0);fc.shadowBlur=0;fc.globalAlpha=1}
 function loadFactFonts(){if(!document.fonts||!document.fonts.load||!fact)return;Promise.all(LANGS.map((L,i)=>document.fonts.load(fontFor(L[0],16),fact[i]||'a').catch(()=>{}))).then(()=>{factDirty=true;if(S.mode!=='play')draw()}).catch(()=>{})}
@@ -696,10 +696,12 @@ function draw(){
      const gap=gg.r[1]-gg.r[0],m=gap*.12+6,rm=(gg.r[0]+gg.r[1])/2,ri=gg.r[0]+m,ro=gg.r[1]-m,cur=parseFloat(card.style.getPropertyValue('--rf'))||13,
        yin=x=>x<ri?gg.cy+Math.sqrt(ri*ri-x*x):gg.cy,yout=x=>x<ro?gg.cy+Math.sqrt(ro*ro-x*x):-1e9,
        wL=Math.max(ct.offsetWidth,cs.offsetWidth)+12,hL=cs.offsetTop+cs.offsetHeight-ct.offsetTop,wR=go.offsetWidth+8,hR=go.offsetHeight*1.3+4;// 2.8: room for the button's 3D edge and shadow
-     const plan=f=>{const k=f/cur,w=cw*k,out=[];for(const [wc,hc] of [[wL*k,hL*k],[wR*k,hR*k]]){const x2=w/2,x1=Math.max(0,w/2-wc),lo=yin(x1),hi=yout(x2);if(hi-lo<hc)return null;
+     const plan=f=>{const k=f/cur,w=cw*k,out=[];if(w/2>rm*.6)return null;// 2.9: short enough that its ends don't climb up the curve
+       for(const [wc,hc] of [[wL*k,hL*k],[wR*k,hR*k]]){const x2=w/2,x1=Math.max(0,w/2-wc),lo=yin(x1),hi=yout(x2);if(hi-lo<hc)return null;
          const xc=(x1+x2)/2;out.push(Math.min(Math.max(gg.cy+Math.sqrt(Math.max(0,rm*rm-xc*xc))-gap*.05,lo+hc/2),hi-hc/2))}return out};
      const capKey=W+'x'+H+card.className.replace(/ ?ring/,'')+(card.hidden?'h':'');if(card._capKey!==capKey){card._capKey=capKey;card._cap=24;card._noRing=false}
-     let best=0;if(card.offsetWidth&&hL>0&&!card._noRing)for(let f=Math.min(24,card._cap);f>=9;f-=.5)if(plan(f)){best=f;break}// 2.4: may go down to 10px on smaller screens rather than leave the band
+     let best=0;if(card.offsetWidth&&hL>0)for(let f=Math.min(24,card._cap);f>=7;f-=.5)if(plan(f)){best=f;break}
+     if(!best&&card.offsetWidth&&hL>0)best=7;// 2.9: always stays in the band, at the smallest size if need be// 2.4: may go down to 10px on smaller screens rather than leave the band
      if(best){ring=true;// 2.4: shrink at once whenever the current size no longer fits (in sideways screens it used to stay a little too big and slip out of the band)
        if(best<cur||best-cur>=1||!card.classList.contains('ring')){card.style.setProperty('--rf',best+'px');factDirty=true}
        const pc=plan(cur)||plan(best)||[gg.cy+rm-gap*.12,gg.cy+rm-gap*.12],tL=pc[0]-hL/2,tR=pc[1]-hR/2,top=Math.min(tL-ct.offsetTop,tR-go.offsetTop);
@@ -708,7 +710,7 @@ function draw(){
        if(card.style.top===want&&card.classList.contains('ring')&&Math.abs(best-cur)<1){const sr=stage.getBoundingClientRect(),lw=(gg.r[1]-gg.r[0])*.84-2,rI=rm-lw/2+3,rO=rm+lw/2-3;let bad=false;
          for(const el of [ct,cs,go]){if(el.hidden||!el.offsetWidth)continue;const b=el.getBoundingClientRect(),x1=b.left-sr.left-gg.cx,x2=b.right-sr.left-gg.cx,y1=b.top-sr.top-gg.cy,y2=b.bottom-sr.top-gg.cy+(el===go?b.height*.28+2:0);
            for(const [px,py] of [[x1,y1],[x2,y1],[x1,y2],[x2,y2]]){const d=Math.hypot(px,py);if(d<rI||d>rO){bad=true;break}}if(bad)break}
-         if(bad){if(card._cap>9){card._cap=Math.min(card._cap,cur)-.5}else card._noRing=true;factDirty=true}}}// 2.8: if even the smallest size pokes out, the bar moves below the outer orbit
+         if(bad&&card._cap>7){card._cap=Math.min(card._cap,cur)-.5;factDirty=true}}}
      else want=Math.round(Math.min(gg.cy+gg.r[1]+gg.kr*1.3,H-56-ch))+'px'}
    else want=Math.round(gg.cy+gg.P+gg.u*.03+ch/2)+'px';
    if(card.classList.contains('ring')!==ring)card.classList.toggle('ring',ring);if(card.style.top!==want){card.style.top=want;factDirty=true}const cs2=(card.hidden?'h':'s')+card.className;if(cs2!==S.cardState){S.cardState=cs2;factDirty=true}}// start card sits just under the big moon; replay bar just below the outer orbit, above the timer
@@ -717,7 +719,9 @@ function draw(){
   if(S.shake>.3)cx.translate(rnd(-S.shake,S.shake),rnd(-S.shake,S.shake));
   // rings
   cx.lineWidth=Math.max(2,g.u*.012);
-  g.r.forEach((r,i)=>{cx.strokeStyle=i===S.ring&&S.mode==='play'?'rgba(135,206,250,.9)':'rgba(135,206,250,.5)';cx.setLineDash([g.u*.025,g.u*.03]);cx.beginPath();cx.arc(g.cx,g.cy,r,0,TAU);cx.stroke()});
+  g.r.forEach((r,i)=>{const on=i===S.ring&&S.mode==='play',d=g.u*.025,sp=g.u*.03;// 2.9: blue and white dashes take turns
+    cx.setLineDash([d,sp*2+d]);cx.lineDashOffset=0;cx.strokeStyle=on?'rgba(135,206,250,.9)':'rgba(135,206,250,.5)';cx.beginPath();cx.arc(g.cx,g.cy,r,0,TAU);cx.stroke();
+    cx.lineDashOffset=-(d+sp);cx.strokeStyle=on?'rgba(255,255,255,.9)':'rgba(255,255,255,.5)';cx.beginPath();cx.arc(g.cx,g.cy,r,0,TAU);cx.stroke();cx.lineDashOffset=0});
   cx.setLineDash([]);
   // planet glow
   const gl=cx.createRadialGradient(g.cx,g.cy,g.P*.9,g.cx,g.cy,g.P*1.4);gl.addColorStop(0,'rgba(220,224,235,.07)');gl.addColorStop(1,'rgba(220,224,235,0)');cx.fillStyle=gl;cx.beginPath();cx.arc(g.cx,g.cy,g.P*1.4,0,TAU);cx.fill();
