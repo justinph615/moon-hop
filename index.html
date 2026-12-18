@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 4.2 -->
+<!-- Moon Hopper Version 4.3 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -474,7 +474,8 @@ let ac=null;
 function tone(f,d,type,vol,slide){if(S.muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f,n);if(slide)o.frequency.exponentialRampToValueAtTime(slide,n+d);g.gain.setValueAtTime(vol||.12,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}catch(e){}}
 
 function size(){const r=stage.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2.5);W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
-const ro=new ResizeObserver(()=>{size();placeFact();if(S.mode!=='play')draw()});
+let shotOpen=false,shotPaused=0,roLate=false;/* 4.3: while the screenshot viewer is open, the game behind it holds still */
+const ro=new ResizeObserver(()=>{if(shotOpen){roLate=true;return}size();placeFact();if(S.mode!=='play')draw()});
 
 
 // fun facts: one per game, shown in all ten languages at once, above and below the big moon
@@ -951,7 +952,7 @@ cx.fillStyle=p.col;cx.beginPath();
 }
 
 let last=0;
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-(last||now))/1000);last=now;
+function frame(now){requestAnimationFrame(frame);if(shotOpen){last=now;return}const dt=Math.min(.05,(now-(last||now))/1000);last=now;
   try{if(S.mode==='play')update(dt);else if(S.mode==='menu'){S.t+=dt;S.ang=norm(S.ang+.9*dt);S.rf+=((Math.sin(S.t*.7)>0?1:0)-S.rf)*Math.min(1,dt*6)}else S.t+=dt;
   stepParts(dt);if(S.mode==='over'&&!S.cardUp&&S.showCard&&performance.now()>=S.cardAt)S.showCard();draw();if(tRun)tmEl.textContent=fmtT(elapsed())}catch(e){console.error(e)}}
 
@@ -989,11 +990,11 @@ function takeShot(){
   o.textBaseline='middle';o.fillStyle='#f4eedc';o.font='700 '+Math.round(28*k)+'px Fredoka,system-ui,sans-serif';o.fillText('Moon Hopper',16*k,hb*k/2);
   o.textAlign='right';o.fillStyle='#ffd166';o.font='600 '+Math.round(20*k)+'px Fredoka,system-ui,sans-serif';o.fillText(S.score+(S.score===1?' star':' stars'),c.width-16*k,hb*k/2);
   const tm=tmEl.textContent;if(tm){o.textAlign='center';o.fillStyle='#a9b3e0';o.font='500 '+Math.round(14*k)+'px Fredoka,system-ui,sans-serif';o.fillText(tm,c.width/2,c.height-18*k)}
-  c.toBlob(b=>{if(!b)return;shotBlob=b;view.querySelector('p').textContent='Tap Save, or press and hold the picture to save it.';if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl=URL.createObjectURL(b);vimg.src=shotUrl;view.hidden=false},'image/png');
+  c.toBlob(b=>{if(!b)return;shotBlob=b;view.querySelector('p').textContent='Tap Save, or press and hold the picture to save it.';if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl=URL.createObjectURL(b);vimg.src=shotUrl;view.hidden=false;if(!shotOpen){shotOpen=true;shotPaused=performance.now()}},'image/png');
   tone(1200,.08,'square',.04,600)}
 shot.addEventListener('click',e=>{e.stopPropagation();shot.blur();takeShot()});
 view.addEventListener('pointerdown',e=>e.stopPropagation());
-document.getElementById('shotclose').addEventListener('click',()=>{view.hidden=true});
+document.getElementById('shotclose').addEventListener('click',()=>{view.hidden=true;if(shotOpen){shotOpen=false;const n=performance.now()-shotPaused;if(tRun)tStart+=n;if(S.mode==='over'){S.overAt+=n;S.cardAt+=n;if(S.backAt)S.backAt+=n;if(S.tearEnd)S.tearEnd+=n;if(S.evapAt)S.evapAt+=n}if(roLate){roLate=false;size();placeFact()}}});
 let dlNs;if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dlNs=d}).catch(()=>{dlNs=null});
 const shotMsg=view.querySelector('p');
 document.getElementById('shotsave').addEventListener('click',async()=>{
