@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 3.9 -->
+<!-- Moon Hopper Version 3.10 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -662,7 +662,7 @@ function burst(x,y,col,n,sp){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(.3,1)
 function hop(){if(S.mode!=='play')return;S.ring^=1;S.lastHop=S.t;tone(S.ring?520:390,.12,'triangle',.1,S.ring?700:300)}
 
 let gameNo=0;
-function over(hit){const myGame=gameNo;tAcc=performance.now()-tStart;tRun=false;tmEl.textContent=fmtT(tAcc);S.mode='over';S.trail=[];S.overAt=performance.now();S.waitMs=waitMs();S.tearDone=false;S.tearFrom=null;S.tearEnd=0;S.tearRun=0;S.evapAt=0;S.shake=reduce?0:14;const g=geo(),m=pos(g,0,S.ang,g.r[0]+(g.r[1]-g.r[0])*S.rf);if(hit){const p=pos(g,hit.ring,hit.a),x=(p[0]+m[0])/2,y=(p[1]+m[1])/2;S.rocks=S.rocks.filter(k=>k!==hit);shatter(x,y,g,hit.black);burst(x,y,'#f4eedc',18,g.u*.9);burst(x,y,'#ff5d73',10,g.u*.8)}tone(180,.45,'sawtooth',.12,60);
+function over(hit){const myGame=gameNo;tAcc=performance.now()-tStart;tRun=false;tmEl.textContent=fmtT(tAcc);S.mode='over';S.trail=[];S.overAt=performance.now();S.waitMs=waitMs();S.tearDone=false;S.tearFrom=null;S.tearEnd=0;S.tearRun=0;S.evapAt=0;S.backAt=0;S.backPos=null;S.cleared=0;S.tearLook=0;S.tearXY=null;S.shake=reduce?0:14;const g=geo(),m=pos(g,0,S.ang,g.r[0]+(g.r[1]-g.r[0])*S.rf);if(hit){const p=pos(g,hit.ring,hit.a),x=(p[0]+m[0])/2,y=(p[1]+m[1])/2;S.rocks=S.rocks.filter(k=>k!==hit);shatter(x,y,g,hit.black);burst(x,y,'#f4eedc',18,g.u*.9);burst(x,y,'#ff5d73',10,g.u*.8)}tone(180,.45,'sawtooth',.12,60);
   const nb=S.score>S.best;if(nb){S.best=S.score;save();bestEl.textContent=S.best}
   setTimeout(()=>{if(myGame!==gameNo||S.mode!=='over')return;ct.textContent=S.score<=1?'Bonkers!':nb?'New best!':S.score>=20?'Out of this world!':S.score>=10?'Stellar!':S.score>=5?'Great hopping!':'Nice job!';cp.textContent=nb&&S.score>0?'Your moon set a new record.':'Your moon hit a rock. Best so far: '+S.best+'.';cs.hidden=false;cs.textContent='You scored '+S.score+(S.score===1?' star!':' stars!');go.textContent='Play again';ck.textContent='Tap, or press space, to try again.';card.classList.add('mini');card.hidden=false;ctm.hidden=false;ctm.textContent='Time: '+fmtT(tAcc);if(usedKeys)go.focus({preventScroll:true})},S.waitMs)}
 
@@ -679,7 +679,8 @@ function update(dt){
   if(S.star){const p=pos(g,S.star.ring,S.star.a);if(Math.hypot(p[0]-m[0],p[1]-m[1])<g.mr+g.sr*.9){S.score++;scoreEl.textContent=S.score;burst(p[0],p[1],'#ffd166',16,g.u*.7);tone(880,.1,'sine',.1);setTimeout(()=>tone(1320,.14,'sine',.08),70);newStar()}}
 }
 
-function stepParts(dt){for(const p of S.parts){p.age+=dt;if(p.linger){const k=Math.pow(.25,dt);p.vx=p.dx+(p.vx-p.dx)*k;p.vy=p.dy+(p.vy-p.dy)*k}else{p.vx*=.97;p.vy*=.97}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.linger&&p.pts)p.spin*=Math.pow(.6,dt);if(p.pts)p.rot+=p.spin*dt}S.parts=S.parts.filter(p=>p.age<p.life);S.shake*=Math.pow(.02,dt)}
+function stepParts(dt){for(const p of S.parts){p.age+=dt;if(p.linger){const k=Math.pow(.25,dt);p.vx=p.dx+(p.vx-p.dx)*k;p.vy=p.dy+(p.vy-p.dy)*k}else{p.vx*=.97;p.vy*=.97}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.linger&&p.pts)p.spin*=Math.pow(.6,dt);if(p.pts)p.rot+=p.spin*dt}if(S.mode==='over'&&S.backAt&&!S.cleared&&performance.now()>=S.backAt){S.cleared=1;const n0=performance.now();for(const p of S.parts)if(p.linger)p.gone=n0;tone(784,.1,'triangle',.07);setTimeout(()=>tone(1175,.16,'triangle',.06),90)}/* 3.10: all the crash debris vanishes as the little moon pops back */
+ S.parts=S.parts.filter(p=>p.age<p.life&&!(p.gone&&performance.now()-p.gone>260));S.shake*=Math.pow(.02,dt)}
 
 function starPath(x,y,r,rot){cx.beginPath();for(let i=0;i<10;i++){const a=rot+i*Math.PI/5-Math.PI/2,rr=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}cx.closePath()}
 
@@ -774,23 +775,28 @@ function draw(){
   cx.fillStyle='rgba(10,12,30,.32)';cx.beginPath();cx.arc(g.cx+g.P*.45,g.cy+g.P*.45,g.P*1.05,0,TAU);cx.fill();
   cx.restore();
   // planet face: eyes follow the player's moon, smile in play, worried after a loss
-  {const P=g.P,mm=pos(g,0,S.ang,g.r[0]+(g.r[1]-g.r[0])*S.rf),sad=S.mode==='over';
+  {const P=g.P,now=performance.now(),back=S.mode==='over'&&S.backAt&&now>S.backAt+250,sad=S.mode==='over'&&!back;/* 3.10: the big moon cheers up when the little moon comes back */
+   let mm=pos(g,0,S.ang,g.r[0]+(g.r[1]-g.r[0])*S.rf);
+   if(S.mode==='over'){if(S.backPos&&now>=S.backAt-450)mm=pos(g,S.backPos.ring,S.backPos.a);else if(S.tearLook&&S.tearXY)mm=S.tearXY;/* 3.10: watches the tear just before it reaches the star */
+     if(!S.eye)S.eye=mm.slice();S.eye[0]+=(mm[0]-S.eye[0])*.14;S.eye[1]+=(mm[1]-S.eye[1])*.14;mm=S.eye}else S.eye=mm.slice();
    S.mood+=((sad?0:1)-S.mood)*.12;const md=S.mood,w=1-md,ink='#2b2d36';
    cx.lineCap='round';
    for(const sx of[-1,1]){const ex=g.cx+sx*P*.34,ey=g.cy-P*.14,er=P*.19*(1+.14*w),dx=mm[0]-ex,dy=mm[1]-ey,dl=Math.hypot(dx,dy)||1,lk=er*.5,pr=er*(.37-.1*w);/* 3.8: smaller pupils */
      cx.fillStyle='#ffffff';cx.beginPath();cx.arc(ex,ey,er,0,TAU);cx.fill();cx.strokeStyle='#111111';cx.lineWidth=P*.045;cx.stroke();
      const px=ex+dx/dl*lk,py=ey+dy/dl*lk;
-     cx.fillStyle='#142033';cx.beginPath();cx.arc(px,py,pr,0,TAU);cx.fill();
+     cx.fillStyle='#16a6a1';cx.beginPath();cx.arc(px,py,pr,0,TAU);cx.fill();cx.strokeStyle='#0b5f5d';cx.lineWidth=pr*.14;cx.stroke();cx.fillStyle='#0a1416';cx.beginPath();cx.arc(px,py,pr*.5,0,TAU);cx.fill();/* 3.10: teal eyes */
      cx.fillStyle='#ffffff';cx.beginPath();cx.arc(px-pr*.35,py-pr*.35,pr*.3,0,TAU);cx.fill();
      {cx.save();cx.translate(0,-er*.3);cx.strokeStyle=ink;cx.lineWidth=P*.055;cx.beginPath();cx.moveTo(ex+sx*er*.85,ey-er*1.25);cx.quadraticCurveTo(ex,ey-er*1.4-er*.2*w,ex-sx*er*.75,ey-er*1.3-er*.5*w);cx.stroke();cx.restore()}}
    {const ba=.26*md+.12;for(const sx of[-1,1]){const bx=g.cx+sx*P*.6,by=g.cy+P*.2;cx.save();cx.translate(bx,by);cx.scale(1,.65);const bg=cx.createRadialGradient(0,0,0,0,0,P*.27);bg.addColorStop(0,'rgba(205,160,168,'+ba+')');bg.addColorStop(.4,'rgba(200,162,170,'+ba*.65+')');bg.addColorStop(.75,'rgba(195,165,172,'+ba*.25+')');bg.addColorStop(1,'rgba(190,168,174,0)');cx.fillStyle=bg;cx.beginPath();cx.arc(0,0,P*.27,0,TAU);cx.fill();cx.restore()}}// blush: a subtle pinkish gray that fades into the cheeks
    // nose: a soft rounded bump between the eyes and the mouth
-   {const nx=g.cx,ny=g.cy+P*.24;cx.fillStyle='rgba(95,98,108,.35)';cx.beginPath();cx.ellipse(nx,ny+P*.02,P*.1,P*.07,0,0,TAU);cx.fill();cx.strokeStyle=ink;cx.lineWidth=P*.035;cx.lineCap='round';cx.beginPath();cx.moveTo(nx-P*.09,ny);cx.quadraticCurveTo(nx-P*.11,ny+P*.09,nx,ny+P*.09);cx.quadraticCurveTo(nx+P*.11,ny+P*.09,nx+P*.09,ny);cx.stroke()}
-   const my=g.cy+P*.52,mw=P*.42;/* 3.9: wider mouth */
-   S.ex=(S.ex||0)+(((S.mode==='play'&&S.score>=10)?1:0)-(S.ex||0))*.1;const ex=S.ex;// excited from 10 stars on
-   if(md>=.5&&ex>.06){const k=ex,ww=mw*(1+.05*k),cy0=my-P*.04,bot=cy0+P*.34*k,open=P*.26*k;// excited: the worried mouth turned the other way up
-     cx.beginPath();cx.moveTo(g.cx-ww,cy0);cx.quadraticCurveTo(g.cx,bot,g.cx+ww,cy0);cx.quadraticCurveTo(g.cx,bot-open,g.cx-ww,cy0);cx.closePath();
-     cx.fillStyle='#3a1f2e';cx.fill();cx.strokeStyle=ink;cx.lineWidth=P*.05;cx.lineJoin='round';cx.stroke()}
+   {const nx=g.cx,ny=g.cy+P*.24;cx.fillStyle='rgba(95,98,108,.35)';cx.beginPath();cx.ellipse(nx,ny+P*.025,P*.1,P*.082,0,0,TAU);cx.fill();cx.strokeStyle=ink;cx.lineWidth=P*.035;cx.lineCap='round';cx.beginPath();cx.moveTo(nx-P*.09,ny-P*.02);cx.quadraticCurveTo(nx-P*.11,ny+P*.11,nx,ny+P*.11);cx.quadraticCurveTo(nx+P*.11,ny+P*.11,nx+P*.09,ny-P*.02);cx.stroke()}/* 3.10: a little taller nose */
+   const my=g.cy+P*.52,mw=P*.36;/* 3.10: narrower smile */
+   S.ex=(S.ex||0)+((((S.mode==='play'&&S.score>=10)||back)?1:0)-(S.ex||0))*.1;const ex=S.ex;// excited from 10 stars on
+   if(md>=.5&&ex>.06){const k=ex,ww=mw*(1+(back?.25:.05)*k),cy0=my-P*(back?.09:.04),bot=cy0+P*(back?.44:.34)*k,open=P*(back?.37:.26)*k;/* 3.10: a big grin when the little moon is back */
+     const mp=()=>{cx.beginPath();cx.moveTo(g.cx-ww,cy0);cx.quadraticCurveTo(g.cx,bot,g.cx+ww,cy0);cx.quadraticCurveTo(g.cx,bot-open,g.cx-ww,cy0);cx.closePath()};
+     mp();cx.fillStyle='#3a1f2e';cx.fill();
+     if(back&&k>.3){const lipT=cy0+(bot-open-cy0)*.5,lipB=cy0+(bot-cy0)*.5;cx.save();mp();cx.clip();cx.fillStyle='#f6f3ea';cx.fillRect(g.cx-ww,cy0-P*.3,ww*2,lipT-cy0+P*.3+P*.055*k);cx.fillStyle='#c4566a';cx.beginPath();cx.ellipse(g.cx,lipB,ww*.42,P*.08*k,0,0,TAU);cx.fill();cx.restore()}
+     mp();cx.strokeStyle=ink;cx.lineWidth=P*.05;cx.lineJoin='round';cx.stroke()}
    else if(md>=.5){const curve=(md*2-1)*P*.22;cx.strokeStyle='#15161c';cx.lineWidth=P*.06;cx.beginPath();cx.moveTo(g.cx-mw,my-curve*.45);cx.bezierCurveTo(g.cx-mw*.95,my+curve*1.15,g.cx+mw*.95,my+curve*1.15,g.cx+mw,my-curve*.45);cx.stroke()}/* 3.9: darker, wider, U-shaped smile */
    else{const k=1-md*2,ww=mw*(1-.1*k),cy0=my+P*.14,top=cy0-P*.34*k,open=P*.26*k;
      cx.beginPath();cx.moveTo(g.cx-ww,cy0);cx.quadraticCurveTo(g.cx,top,g.cx+ww,cy0);cx.quadraticCurveTo(g.cx,top+open,g.cx-ww,cy0);cx.closePath();
@@ -819,13 +825,13 @@ function draw(){
             // easing: starts gently, then keeps a steady speed all the way in, so it never stops at the star
             ea=.3,ec=1/(2*ea-ea*ea),ease=v=>v<ea?ec*v*v:ec*(ea*ea+2*ea*(v-ea)),u=Math.min(1,e1/dur),k=ease(u);
           rot=e1*1.7;// spins slowly and steadily on its way to the star
-          if(u<1){x=xF+(cxp-xF)*k+Math.sin(e1*2)*P*.03*Math.sin(Math.PI*u);y=yF+(cyp-yF)*k+vF*tau*(1-Math.exp(-e1/tau))*(1-k)}// the fall's speed fades out smoothly
+          if(u<1){x=xF+(cxp-xF)*k+Math.sin(e1*2)*P*.03*Math.sin(Math.PI*u);y=yF+(cyp-yF)*k+vF*tau*(1-Math.exp(-e1/tau))*(1-k);S.tearXY=[x,y];S.tearLook=dur-e1<1.3}// the fall's speed fades out smoothly
           else{const sp1=ec*2*ea*Math.hypot(cxp-xF,cyp-yF)/dur,tt=Math.min(1.1,Math.max(.45,g.sr*.6/(sp1||1))),c=(e1-dur)/tt;// same speed as it arrived// touching: it keeps gliding into the star's middle as it soaks in, and the star turns tear-blue
             if(c<1&&S.star){const f=sm(c),sp=pos(g,S.star.ring,S.star.a),rr=g.sr*2.2*f+1;x=cxp+(tp[0]-cxp)*c;y=cyp+(tp[1]-cyp)*c;
               cx.save();starPath(sp[0],sp[1],g.sr*1.1,t*.8);cx.clip();
               const bg=cx.createRadialGradient(cxp,cyp,0,cxp,cyp,rr);bg.addColorStop(0,'rgba(150,198,242,.95)');bg.addColorStop(.7,'rgba(110,165,225,.9)');bg.addColorStop(1,'rgba(110,165,225,0)');cx.fillStyle=bg;cx.fillRect(sp[0]-g.sr*1.2,sp[1]-g.sr*1.2,g.sr*2.4,g.sr*2.4);cx.restore();
-              al=1-f;D*=1-.6*f}
-            else{S.tearDone=true;S.tearEnd=performance.now();S.star=null;evaporate(tp[0],tp[1],g)}}}
+              al=1-f;D*=1-.6*f;S.tearXY=[x,y];S.tearLook=1}
+            else{S.tearDone=true;S.tearEnd=performance.now();S.backPos={ring:S.tearFrom.ring,a:S.tearFrom.a};S.backAt=performance.now()+450;S.star=null;evaporate(tp[0],tp[1],g)}/* 3.10: the little moon comes back where the star was */}}
         else{x=xE;y=yE+e*P*.2;rot=e*1.7;al=1-sm(e/3);if(e>3){S.tearDone=true;S.tearEnd=performance.now()}}}
       S.tearRun=run;
       if(!S.tearDone)drawTear(x,y,D,al,rot,st)}}
@@ -847,9 +853,9 @@ function draw(){
     // 3.4: a soft shadow cast away from the light gives the rock some lift off the sky
     rockPath(-Lx*kr*.18,-Ly*kr*.18,1.02);cx.fillStyle='rgba(0,0,6,.45)';cx.fill();
     rockPath(0,0,1);
-    const rg=cx.createRadialGradient(Lx*kr*.45,Ly*kr*.45,kr*.05,0,0,kr*1.25);if(k.black){rg.addColorStop(0,'#62626b');rg.addColorStop(.55,'#2e2e35');rg.addColorStop(1,'#141418')}else{rg.addColorStop(0,'#ddd3c5');rg.addColorStop(.55,'#9a8f81');rg.addColorStop(1,'#4f473f')}cx.fillStyle=rg;cx.fill();
+    const rg=cx.createRadialGradient(Lx*kr*.45,Ly*kr*.45,kr*.05,0,0,kr*1.25);if(k.black){rg.addColorStop(0,'#34343a');rg.addColorStop(.55,'#18181c');rg.addColorStop(1,'#060608')}/* 3.10: darker, no glow */else{rg.addColorStop(0,'#ddd3c5');rg.addColorStop(.55,'#9a8f81');rg.addColorStop(1,'#4f473f')}cx.fillStyle=rg;cx.fill();
     {cx.save();cx.clip();rockPath(Lx*kr*.14,Ly*kr*.14,1);cx.lineWidth=kr*.22;cx.strokeStyle='rgba(30,24,20,.35)';cx.stroke();// 3.4: darker edge on the shadow side
-     cx.fillStyle=k.black?'rgba(220,220,235,.22)':'rgba(255,250,240,.35)';cx.beginPath();cx.ellipse(Lx*kr*.5,Ly*kr*.5,kr*.16,kr*.08,Math.atan2(Ly,Lx)+Math.PI/2,0,TAU);cx.fill();cx.restore()}// and a small glint on the lit side
+     cx.fillStyle=k.black?'rgba(200,200,215,.08)':'rgba(255,250,240,.35)';cx.beginPath();cx.ellipse(Lx*kr*.5,Ly*kr*.5,kr*.16,kr*.08,Math.atan2(Ly,Lx)+Math.PI/2,0,TAU);cx.fill();cx.restore()}// and a small glint on the lit side
     // 3.5: no stroke here; it was tracing the glint as a stray red ring. The outline is drawn after the craters.
     if(!k.holes){const n=[1,1,1,2,2,2,3,3,3,4,4,5][Math.floor(Math.random()*12)],hs=[];// 3.6: five holes is rare (1 in 12)// 3.2: each rock gets its own 1 to 5 craters
       // 3.3: well spaced, and many rocks have one or two craters cut off by the rock's edge, like half holes
@@ -858,10 +864,10 @@ function draw(){
     cx.save();rockOutline(k,0,0,g.kr);cx.clip();// craters stay inside the rock's outline
     for(const [qx,qy,qr] of k.holes){const X=qx*kr,Y=qy*kr,R=qr*kr;
       cx.save();cx.beginPath();cx.arc(X,Y,R,0,TAU);cx.clip();
-      cx.fillStyle=k.black?'rgba(92,92,102,.95)':'rgba(55,48,42,.7)';cx.fillRect(X-R,Y-R,R*2,R*2);// shadowed bowl
-      cx.fillStyle=k.black?'rgba(160,160,170,.92)':'rgba(150,138,124,.75)';cx.beginPath();cx.arc(X-Lx*R*.35,Y-Ly*R*.35,R*.85,0,TAU);cx.fill();// lit far side of the bowl
+      cx.fillStyle=k.black?'rgba(62,62,70,1)':'rgba(55,48,42,.7)';cx.fillRect(X-R,Y-R,R*2,R*2);// shadowed bowl
+      cx.fillStyle=k.black?'rgba(118,118,128,1)':'rgba(150,138,124,.75)';cx.beginPath();cx.arc(X-Lx*R*.35,Y-Ly*R*.35,R*.85,0,TAU);cx.fill();// lit far side of the bowl
       cx.restore();
-      cx.strokeStyle=k.black?'rgba(200,200,210,.6)':'rgba(240,230,215,.55)';cx.lineWidth=Math.max(.6,R*.18);cx.beginPath();cx.arc(X,Y,R,Math.atan2(-Ly,-Lx)-1.2,Math.atan2(-Ly,-Lx)+1.2);cx.stroke()}// bright rim facing the light
+      cx.strokeStyle=k.black?'rgba(165,165,175,.55)':'rgba(240,230,215,.55)';cx.lineWidth=Math.max(.6,R*.18);cx.beginPath();cx.arc(X,Y,R,Math.atan2(-Ly,-Lx)-1.2,Math.atan2(-Ly,-Lx)+1.2);cx.stroke()}// bright rim facing the light
     cx.restore();rockOutline(k,0,0,g.kr);cx.lineWidth=g.u*.01;cx.strokeStyle='#ff5d73';cx.stroke();
     cx.restore();cx.globalAlpha=1}
   // trail
@@ -880,11 +886,25 @@ function draw(){
     // 2.8: the blush turns with the face and is drawn before the eyes, so it never covers them
     cx.fillStyle='rgba(255,120,140,.45)';cx.beginPath();cx.arc(fx-r*.6,fy+r*.26,r*.1,0,TAU);cx.arc(fx+r*.56,fy+r*.26,r*.1,0,TAU);cx.fill();
     for(const ex of[-.3,.27]){const X=fx+ex*r,Y=fy-r*.1;cx.fillStyle='#ffffff';cx.beginPath();cx.arc(X,Y,r*.23,0,TAU);cx.fill();cx.strokeStyle='#1a1426';cx.lineWidth=r*.08;cx.stroke();
-      cx.fillStyle='#2b2140';cx.beginPath();cx.arc(X+ldx*r*.09,Y+ldy*r*.09,r*.12,0,TAU);cx.fill()}
+      cx.fillStyle='#f2a41c';cx.beginPath();cx.arc(X+ldx*r*.09,Y+ldy*r*.09,r*.125,0,TAU);cx.fill();cx.fillStyle='#2b1a08';cx.beginPath();cx.arc(X+ldx*r*.1,Y+ldy*r*.1,r*.06,0,TAU);cx.fill()}/* 3.10: amber eyes */
     cx.strokeStyle='#2b2140';cx.lineWidth=r*.1;cx.lineCap='round';cx.beginPath();cx.arc(fx-r*.02,fy+r*.24,r*.22,.2*Math.PI,.8*Math.PI);cx.stroke();
     cx.restore()}
+  // 3.10: the little moon pops back where the star was, smiling at the big moon
+  if(S.mode==='over'&&S.backPos&&S.backAt&&performance.now()>=S.backAt){const m=pos(g,S.backPos.ring,S.backPos.a),r=g.mr,u=Math.min(1,(performance.now()-S.backAt)/420),c1=1.7,c3=c1+1,sc=1+c3*Math.pow(u-1,3)+c1*Math.pow(u-1,2);
+    if(u<1){const hg=cx.createRadialGradient(m[0],m[1],0,m[0],m[1],r*2.4);hg.addColorStop(0,'rgba(255,246,220,'+(.5*(1-u))+')');hg.addColorStop(1,'rgba(255,246,220,0)');cx.fillStyle=hg;cx.beginPath();cx.arc(m[0],m[1],r*2.4,0,TAU);cx.fill()}
+    if(sc>.01){const lx0=g.cx-m[0],ly0=g.cy-m[1],ll=Math.hypot(lx0,ly0)||1,ldx=lx0/ll,ldy=ly0/ll;
+    cx.save();cx.translate(m[0],m[1]);cx.scale(sc,sc);
+    const mg=cx.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r);mg.addColorStop(0,'#fffaf0');mg.addColorStop(1,'#d9c99a');
+    cx.fillStyle=mg;cx.beginPath();cx.arc(0,0,r,0,TAU);cx.fill();
+    cx.fillStyle='rgba(150,130,90,.35)';cx.beginPath();cx.arc(r*.45,-r*.45,r*.18,0,TAU);cx.fill();cx.beginPath();cx.arc(-r*.5,r*.4,r*.13,0,TAU);cx.fill();
+    const fx=ldx*r*.22,fy=ldy*r*.22;
+    cx.fillStyle='rgba(255,120,140,.45)';cx.beginPath();cx.arc(fx-r*.6,fy+r*.26,r*.1,0,TAU);cx.arc(fx+r*.56,fy+r*.26,r*.1,0,TAU);cx.fill();
+    for(const ex of[-.3,.27]){const X=fx+ex*r,Y=fy-r*.1;cx.fillStyle='#ffffff';cx.beginPath();cx.arc(X,Y,r*.23,0,TAU);cx.fill();cx.strokeStyle='#1a1426';cx.lineWidth=r*.08;cx.stroke();
+      cx.fillStyle='#f2a41c';cx.beginPath();cx.arc(X+ldx*r*.09,Y+ldy*r*.09,r*.125,0,TAU);cx.fill();cx.fillStyle='#2b1a08';cx.beginPath();cx.arc(X+ldx*r*.1,Y+ldy*r*.1,r*.06,0,TAU);cx.fill()}/* 3.10: amber eyes */
+    cx.strokeStyle='#2b2140';cx.lineWidth=r*.1;cx.lineCap='round';cx.beginPath();cx.arc(fx-r*.02,fy+r*.2,r*.26,.15*Math.PI,.85*Math.PI);cx.stroke();
+    cx.restore()}}
   // particles
-  for(const p of S.parts){cx.globalAlpha=p.linger?(p.dust||1)*Math.min(1,Math.max(0,(p.life-p.age)/15)):Math.max(0,1-p.age/p.life);// lingering debris stays put for 2+ minutes, then fades over its last 15 s
+  for(const p of S.parts){cx.globalAlpha=(p.linger?(p.dust||1)*Math.min(1,Math.max(0,(p.life-p.age)/15)):Math.max(0,1-p.age/p.life))*(p.gone?Math.max(0,1-(performance.now()-p.gone)/250):1);// lingering debris stays put for 2+ minutes, then fades over its last 15 s
 cx.fillStyle=p.col;cx.beginPath();
     if(p.pts){const c=Math.cos(p.rot),sn=Math.sin(p.rot),pz=Math.hypot(p.pts[0][0],p.pts[0][1])||4,chunk=(ox,oy)=>{cx.beginPath();p.pts.forEach((q,k)=>{const X=p.x+ox+q[0]*c-q[1]*sn,Y=p.y+oy+q[0]*sn+q[1]*c;k?cx.lineTo(X,Y):cx.moveTo(X,Y)});cx.closePath()};
       // 3.4: each chunk casts a small shadow and is shaded from the upper left
