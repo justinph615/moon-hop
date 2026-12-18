@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 2.9 -->
+<!-- Moon Hopper Version 3.0 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -41,7 +41,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #card.mini #go{font-size:13px;min-height:32px;padding:0 11px;border-radius:10px;box-shadow:0 3px 0 rgba(170,78,14,.85),0 6px 10px rgba(0,0,0,.45),inset 0 2px 1px rgba(255,255,255,.55),inset 0 -3px 4px rgba(140,60,8,.3);white-space:nowrap}
 /* 2.2: when it fits, the replay bar sits between the two dashed orbits, on a curved backing drawn on the canvas.
    2.3: its text is straight and grows (--rf) to fill the band */
-#card.mini.ring{background:transparent;border-color:transparent;box-shadow:none;column-gap:calc(var(--rf,13px) * .8)}/* 2.9: closer together, so the bar stays near the bottom of the band */
+#card.mini.ring{background:transparent;border-color:transparent;box-shadow:none;column-gap:calc(var(--rf,13px) * 1.1)}/* 3.0: spread a little wider so the words can be bigger */
 #card.mini.ring h2{font-size:calc(var(--rf,13px) * 1.15)}
 #card.mini.ring #cs{font-size:var(--rf,13px)}
 #card.mini.ring #go{font-size:calc(var(--rf,13px) * 1.1);min-height:calc(var(--rf,13px) * 2.5);padding:0 calc(var(--rf,13px) * .9);transform:translateY(var(--dyR,0px))}
@@ -440,6 +440,10 @@ function skyBack(){const k=W+'x'+H+'x'+dpr;if(bgc&&bgKey===k)return bgc;bgKey=k;
   const b=bgc.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0);const m=Math.max(W,H);
   let gr=b.createRadialGradient(W/2,H/2,0,W/2,H/2,m*.75);gr.addColorStop(0,'#04061a');gr.addColorStop(.55,'#01020a');gr.addColorStop(1,'#000');b.fillStyle=gr;b.fillRect(0,0,W,H);
   for(const [x,y,sz,c,a] of [[.16,.2,.45,'120,60,180',.06],[.86,.78,.5,'40,120,180',.055],[.74,.12,.3,'170,60,130',.04],[.25,.85,.35,'60,80,190',.04]]){const g2=b.createRadialGradient(x*W,y*H,0,x*W,y*H,sz*m);g2.addColorStop(0,'rgba('+c+','+a+')');g2.addColorStop(1,'rgba('+c+',0)');b.fillStyle=g2;b.fillRect(0,0,W,H)}
+  // 3.0: a faint dusty band across the sky with many far-off specks, and darker edges, for more depth
+  {b.save();b.translate(W/2,H/2);b.rotate(-.5);const bw=m*.22,bd=b.createLinearGradient(0,-bw,0,bw);bd.addColorStop(0,'rgba(110,120,190,0)');bd.addColorStop(.5,'rgba(110,120,190,.05)');bd.addColorStop(1,'rgba(110,120,190,0)');b.fillStyle=bd;b.fillRect(-m,-bw,m*2,bw*2);
+   b.fillStyle='#b9c4f0';const nd=Math.round(W*H/2500);for(let i=0;i<nd;i++){const y=(Math.random()+Math.random()+Math.random()-1.5)*bw*.9;b.globalAlpha=rnd(.04,.14);b.fillRect(rnd(-m,m),y,.6,.6)}b.globalAlpha=1;b.restore()}
+  {const vg=b.createRadialGradient(W/2,H/2,m*.3,W/2,H/2,m*.8);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');b.fillStyle=vg;b.fillRect(0,0,W,H)}
   const n=Math.round(W*H/5000);b.fillStyle='#c9d4ff';for(let i=0;i<n;i++){b.globalAlpha=rnd(.08,.25);const d=rnd(.35,.9);b.fillRect(Math.random()*W,Math.random()*H,d,d)}b.globalAlpha=1;return bgc}
 // 2.6: the bar's top line (Tap to hop!, Bonkers!, Nice job! ...) is spread out to the width of the line under it, like justified text
 const rg=document.createRange();
@@ -693,10 +697,10 @@ function draw(){
   {const gg=geo(),ch=card.offsetHeight||40,cw=card.offsetWidth||200,mini=card.classList.contains('mini');let want,ring=false;
    if(mini){// 2.2: the replay bar goes between the two dashed orbits, along the bottom of the circle, whenever it fits there
      // 2.3: the words and the button stay straight, but each sits at its own height in the curved band, and they grow to fill it
-     const gap=gg.r[1]-gg.r[0],m=gap*.12+6,rm=(gg.r[0]+gg.r[1])/2,ri=gg.r[0]+m,ro=gg.r[1]-m,cur=parseFloat(card.style.getPropertyValue('--rf'))||13,
+     const gap=gg.r[1]-gg.r[0],m=gap*.09+4,rm=(gg.r[0]+gg.r[1])/2,ri=gg.r[0]+m,ro=gg.r[1]-m,cur=parseFloat(card.style.getPropertyValue('--rf'))||13,
        yin=x=>x<ri?gg.cy+Math.sqrt(ri*ri-x*x):gg.cy,yout=x=>x<ro?gg.cy+Math.sqrt(ro*ro-x*x):-1e9,
-       wL=Math.max(ct.offsetWidth,cs.offsetWidth)+12,hL=cs.offsetTop+cs.offsetHeight-ct.offsetTop,wR=go.offsetWidth+8,hR=go.offsetHeight*1.3+4;// 2.8: room for the button's 3D edge and shadow
-     const plan=f=>{const k=f/cur,w=cw*k,out=[];if(w/2>rm*.6)return null;// 2.9: short enough that its ends don't climb up the curve
+       wL=Math.max(ct.offsetWidth,cs.offsetWidth)+12,hL=cs.offsetTop+cs.offsetHeight-ct.offsetTop,wR=go.offsetWidth+6,hR=go.offsetHeight*1.15+3;// 2.8: room for the button's 3D edge and shadow
+     const plan=f=>{const k=f/cur,w=cw*k,out=[];if(w/2>rm*.8)return null;// 3.0: may use more of the band's width, so the words stay readable on tight screens
        for(const [wc,hc] of [[wL*k,hL*k],[wR*k,hR*k]]){const x2=w/2,x1=Math.max(0,w/2-wc),lo=yin(x1),hi=yout(x2);if(hi-lo<hc)return null;
          const xc=(x1+x2)/2;out.push(Math.min(Math.max(gg.cy+Math.sqrt(Math.max(0,rm*rm-xc*xc))-gap*.05,lo+hc/2),hi-hc/2))}return out};
      const capKey=W+'x'+H+card.className.replace(/ ?ring/,'')+(card.hidden?'h':'');if(card._capKey!==capKey){card._capKey=capKey;card._cap=24;card._noRing=false}
@@ -707,8 +711,8 @@ function draw(){
        const pc=plan(cur)||plan(best)||[gg.cy+rm-gap*.12,gg.cy+rm-gap*.12],tL=pc[0]-hL/2,tR=pc[1]-hR/2,top=Math.min(tL-ct.offsetTop,tR-go.offsetTop);
        card.style.setProperty('--dyL',(tL-top-ct.offsetTop).toFixed(1)+'px');card.style.setProperty('--dyR',(tR-top-go.offsetTop).toFixed(1)+'px');want=Math.round(top)+'px';
        // 2.4: check the real boxes on screen against the drawn band; if anything sticks out, try a smaller size next frame
-       if(card.style.top===want&&card.classList.contains('ring')&&Math.abs(best-cur)<1){const sr=stage.getBoundingClientRect(),lw=(gg.r[1]-gg.r[0])*.84-2,rI=rm-lw/2+3,rO=rm+lw/2-3;let bad=false;
-         for(const el of [ct,cs,go]){if(el.hidden||!el.offsetWidth)continue;const b=el.getBoundingClientRect(),x1=b.left-sr.left-gg.cx,x2=b.right-sr.left-gg.cx,y1=b.top-sr.top-gg.cy,y2=b.bottom-sr.top-gg.cy+(el===go?b.height*.28+2:0);
+       if(card.style.top===want&&card.classList.contains('ring')&&Math.abs(best-cur)<1){const sr=stage.getBoundingClientRect(),lw=(gg.r[1]-gg.r[0])*.88-2,rI=rm-lw/2+2,rO=rm+lw/2-2;let bad=false;
+         for(const el of [ct,cs,go]){if(el.hidden||!el.offsetWidth)continue;const b=el.getBoundingClientRect(),x1=b.left-sr.left-gg.cx,x2=b.right-sr.left-gg.cx,y1=b.top-sr.top-gg.cy,y2=b.bottom-sr.top-gg.cy+(el===go?b.height*.12+2:0);
            for(const [px,py] of [[x1,y1],[x2,y1],[x1,y2],[x2,y2]]){const d=Math.hypot(px,py);if(d<rI||d>rO){bad=true;break}}if(bad)break}
          if(bad&&card._cap>7){card._cap=Math.min(card._cap,cur)-.5;factDirty=true}}}
      else want=Math.round(Math.min(gg.cy+gg.r[1]+gg.kr*1.3,H-56-ch))+'px'}
@@ -801,9 +805,16 @@ function draw(){
     else if(end<.3)cx.globalAlpha=Math.max(0,end/.3);
     cx.save();cx.translate(p[0],p[1]);cx.rotate(k.rot);
     cx.beginPath();k.pts.forEach((q,j)=>{const a=j/k.pts.length*TAU;cx.lineTo(Math.cos(a)*g.kr*q,Math.sin(a)*g.kr*q)});cx.closePath();
-    const rg=cx.createLinearGradient(-g.kr,-g.kr,g.kr,g.kr);rg.addColorStop(0,'#c4b9ab');rg.addColorStop(1,'#857a6e');cx.fillStyle=rg;cx.fill();
+    // 3.0: lit from the upper left whichever way the rock spins, with sunken craters
+    const kr=g.kr,cr=Math.cos(-k.rot),sr2=Math.sin(-k.rot),Lx=-.7*cr+.7*sr2,Ly=-.7*sr2-.7*cr;
+    const rg=cx.createRadialGradient(Lx*kr*.45,Ly*kr*.45,kr*.05,0,0,kr*1.25);rg.addColorStop(0,'#ddd3c5');rg.addColorStop(.55,'#9a8f81');rg.addColorStop(1,'#4f473f');cx.fillStyle=rg;cx.fill();
     cx.lineWidth=g.u*.01;cx.strokeStyle='#ff5d73';cx.stroke();
-    cx.fillStyle='rgba(90,80,70,.45)';cx.beginPath();cx.arc(g.kr*.25,g.kr*.15,g.kr*.25,0,TAU);cx.arc(-g.kr*.3,-g.kr*.25,g.kr*.15,0,TAU);cx.fill();
+    for(const [qx,qy,qr] of [[.25,.15,.25],[-.3,-.25,.15],[-.08,.48,.11]]){const X=qx*kr,Y=qy*kr,R=qr*kr;
+      cx.save();cx.beginPath();cx.arc(X,Y,R,0,TAU);cx.clip();
+      cx.fillStyle='rgba(55,48,42,.7)';cx.fillRect(X-R,Y-R,R*2,R*2);// shadowed bowl
+      cx.fillStyle='rgba(150,138,124,.75)';cx.beginPath();cx.arc(X-Lx*R*.35,Y-Ly*R*.35,R*.85,0,TAU);cx.fill();// lit far side of the bowl
+      cx.restore();
+      cx.strokeStyle='rgba(240,230,215,.55)';cx.lineWidth=Math.max(.6,R*.18);cx.beginPath();cx.arc(X,Y,R,Math.atan2(-Ly,-Lx)-1.2,Math.atan2(-Ly,-Lx)+1.2);cx.stroke()}// bright rim facing the light
     cx.restore();cx.globalAlpha=1}
   // trail
   for(const p of S.trail){const f=1-(t-p.t)/.35;if(f<=0)continue;cx.globalAlpha=f*.35;cx.fillStyle='#f4e9c8';cx.beginPath();cx.arc(p.x,p.y,g.mr*f*.8,0,TAU);cx.fill()}
