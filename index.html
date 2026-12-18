@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 3.3 -->
+<!-- Moon Hopper Version 3.4 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -643,7 +643,10 @@ function shatter(x,y,g){// rock and moon smash together: rock chunks with white 
   // powder-like dust: a soft haze of fine grains that hangs in space
   for(let i=0;i<90;i++){const a=rnd(0,TAU),v=rnd(.05,.7)*g.u;S.parts.push({x:x+rnd(-1,1)*g.mr*.3,y:y+rnd(-1,1)*g.mr*.3,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(120,140),linger:1,dust:rnd(.18,.45),dx:Math.cos(a)*g.u*rnd(.002,.008),dy:Math.sin(a)*g.u*rnd(.002,.008),age:0,col:['#c9b8a4','#e8e0d0','#9a8676'][Math.floor(rnd(0,3))],sz:g.u*rnd(.002,.006)})}
   // 3.2: soft powdery puffs that swell and fade where the moon hits the rock
-  for(let i=0;i<14;i++){const a=rnd(0,TAU),v=rnd(.05,.35)*g.u;S.parts.push({x:x+rnd(-1,1)*g.mr*.4,y:y+rnd(-1,1)*g.mr*.4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(1.2,2.2),age:0,puff:1,col:['214,204,188','236,230,218','176,164,150'][Math.floor(rnd(0,3))],sz:g.mr*rnd(.5,1),grow:rnd(.8,1.6)})}}
+  for(let i=0;i<14;i++){const a=rnd(0,TAU),v=rnd(.05,.35)*g.u;S.parts.push({x:x+rnd(-1,1)*g.mr*.4,y:y+rnd(-1,1)*g.mr*.4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(1.2,2.2),age:0,puff:1,col:['214,204,188','236,230,218','176,164,150'][Math.floor(rnd(0,3))],sz:g.mr*rnd(.5,1),grow:rnd(.8,1.6)})}
+  // 3.4: a quick bright flash and a ring of shock that spreads out from the hit
+  S.parts.push({x,y,vx:0,vy:0,life:.3,age:0,flash:1,sz:g.mr*2.6});
+  S.parts.push({x,y,vx:0,vy:0,life:.7,age:0,ring:1,sz:g.mr*.8,grow:g.u*.9});S.parts.push({x,y,vx:0,vy:0,life:1,age:0,ring:1,sz:g.mr*.5,grow:g.u*.55})}
 function burst(x,y,col,n,sp){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(.3,1)*sp;S.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(.4,.8),age:0,col})}}
 
 function hop(){if(S.mode!=='play')return;S.ring^=1;S.lastHop=S.t;tone(S.ring?520:390,.12,'triangle',.1,S.ring?700:300)}
@@ -812,14 +815,19 @@ function draw(){
     if(age<k.warn){const f=age/k.warn;cx.strokeStyle='rgba(255,93,115,'+(.35+.5*Math.abs(Math.sin(age*14)))+')';cx.lineWidth=g.u*.012;cx.setLineDash([g.u*.02,g.u*.02]);cx.beginPath();cx.arc(p[0],p[1],g.kr*(1.6-.5*f),0,TAU);cx.stroke();cx.setLineDash([]);cx.globalAlpha=f*.5}
     else if(end<.3)cx.globalAlpha=Math.max(0,end/.3);
     cx.save();cx.translate(p[0],p[1]);cx.rotate(k.rot);
-    cx.beginPath();k.pts.forEach((q,j)=>{const a=j/k.pts.length*TAU;cx.lineTo(Math.cos(a)*g.kr*q,Math.sin(a)*g.kr*q)});cx.closePath();
     // 3.0: lit from the upper left whichever way the rock spins, with sunken craters
     const kr=g.kr,cr=Math.cos(-k.rot),sr2=Math.sin(-k.rot),Lx=-.7*cr+.7*sr2,Ly=-.7*sr2-.7*cr;
+    const rockPath=(ox,oy,sc)=>{cx.beginPath();k.pts.forEach((q,j)=>{const a=j/k.pts.length*TAU;cx.lineTo(ox+Math.cos(a)*kr*q*sc,oy+Math.sin(a)*kr*q*sc)});cx.closePath()};
+    // 3.4: a soft shadow cast away from the light gives the rock some lift off the sky
+    rockPath(-Lx*kr*.18,-Ly*kr*.18,1.02);cx.fillStyle='rgba(0,0,6,.45)';cx.fill();
+    rockPath(0,0,1);
     const rg=cx.createRadialGradient(Lx*kr*.45,Ly*kr*.45,kr*.05,0,0,kr*1.25);rg.addColorStop(0,'#ddd3c5');rg.addColorStop(.55,'#9a8f81');rg.addColorStop(1,'#4f473f');cx.fillStyle=rg;cx.fill();
+    {cx.save();cx.clip();rockPath(Lx*kr*.14,Ly*kr*.14,1);cx.lineWidth=kr*.22;cx.strokeStyle='rgba(30,24,20,.35)';cx.stroke();// 3.4: darker edge on the shadow side
+     cx.fillStyle='rgba(255,250,240,.35)';cx.beginPath();cx.ellipse(Lx*kr*.5,Ly*kr*.5,kr*.16,kr*.08,Math.atan2(Ly,Lx)+Math.PI/2,0,TAU);cx.fill();cx.restore()}// and a small glint on the lit side
     cx.lineWidth=g.u*.01;cx.strokeStyle='#ff5d73';cx.stroke();
     if(!k.holes){const n=1+Math.floor(Math.random()*5),hs=[];// 3.2: each rock gets its own 1 to 5 craters
       // 3.3: well spaced, and many rocks have one or two craters cut off by the rock's edge, like half holes
-      {const ne=Math.min(n,[0,1,1,2,2][Math.floor(Math.random()*5)]),a0=rnd(0,TAU);for(let e=0;e<ne;e++){const a=a0+e*rnd(2.2,4),qr=rnd(.15,.22),d=rnd(.78,.88);hs.push([Math.cos(a)*d,Math.sin(a)*d,qr])}}// up to two craters cut off by the edge
+      {const ne=Math.min(n,[0,1,1,2,2][Math.floor(Math.random()*5)]),a0=rnd(0,TAU);for(let e=0;e<ne;e++){const a=a0+e*rnd(2.2,4),qr=rnd(.24,.34),d=rnd(.8,.92);hs.push([Math.cos(a)*d,Math.sin(a)*d,qr])}}// up to two craters cut off by the edge
       for(let tr=0;tr<200&&hs.length<n;tr++){const qr=rnd(.09,n>3?.15:.2),a=rnd(0,TAU),d=rnd(0,.66-qr),qx=Math.cos(a)*d,qy=Math.sin(a)*d;if(hs.every(h=>Math.hypot(h[0]-qx,h[1]-qy)>h[2]+qr+.16))hs.push([qx,qy,qr])}k.holes=hs}
     cx.save();cx.beginPath();k.pts.forEach((q,j)=>{const a=j/k.pts.length*TAU;cx.lineTo(Math.cos(a)*g.kr*q,Math.sin(a)*g.kr*q)});cx.closePath();cx.clip();// craters stay inside the rock's outline
     for(const [qx,qy,qr] of k.holes){const X=qx*kr,Y=qy*kr,R=qr*kr;
@@ -852,12 +860,25 @@ function draw(){
   // particles
   for(const p of S.parts){cx.globalAlpha=p.linger?(p.dust||1)*Math.min(1,Math.max(0,(p.life-p.age)/15)):Math.max(0,1-p.age/p.life);// lingering debris stays put for 2+ minutes, then fades over its last 15 s
 cx.fillStyle=p.col;cx.beginPath();
-    if(p.pts){const c=Math.cos(p.rot),sn=Math.sin(p.rot);p.pts.forEach((q,k)=>{const X=p.x+q[0]*c-q[1]*sn,Y=p.y+q[0]*sn+q[1]*c;k?cx.lineTo(X,Y):cx.moveTo(X,Y)});cx.closePath();cx.fill();cx.strokeStyle=p.moon?'rgba(190,175,140,.9)':'#ff5d73';cx.lineWidth=1;cx.stroke();
+    if(p.pts){const c=Math.cos(p.rot),sn=Math.sin(p.rot),pz=Math.hypot(p.pts[0][0],p.pts[0][1])||4,chunk=(ox,oy)=>{cx.beginPath();p.pts.forEach((q,k)=>{const X=p.x+ox+q[0]*c-q[1]*sn,Y=p.y+oy+q[0]*sn+q[1]*c;k?cx.lineTo(X,Y):cx.moveTo(X,Y)});cx.closePath()};
+      // 3.4: each chunk casts a small shadow and is shaded from the upper left
+      chunk(pz*.22,pz*.22);cx.fillStyle='rgba(0,0,6,.4)';cx.fill();
+      chunk(0,0);const cg=cx.createLinearGradient(p.x-pz,p.y-pz,p.x+pz,p.y+pz);cg.addColorStop(0,'#d9cfc1');cg.addColorStop(.5,p.col);cg.addColorStop(1,'#4a433b');cx.fillStyle=cg;cx.fill();cx.strokeStyle=p.moon?'rgba(190,175,140,.9)':'#ff5d73';cx.lineWidth=1;cx.stroke();
       if(p.fuse){const f=p.fuse,P2=p.pts.map(q=>{const qx=f.ox+q[0]*f.s,qy=f.oy+q[1]*f.s;return[p.x+qx*c-qy*sn,p.y+qx*sn+qy*c]}),N=P2.length;
         // 3.3: a smooth, rounded blob of white moon (curves through the midpoints), with a soft gluey seam and a shine
         cx.beginPath();const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];let m0=mid(P2[N-1],P2[0]);cx.moveTo(m0[0],m0[1]);for(let k=0;k<N;k++){const m1=mid(P2[k],P2[(k+1)%N]);cx.quadraticCurveTo(P2[k][0],P2[k][1],m1[0],m1[1])}cx.closePath();
-        cx.fillStyle='#f4eedc';cx.fill();cx.strokeStyle='rgba(215,200,165,.8)';cx.lineWidth=1.2;cx.stroke();
-        const hx=p.x+f.ox*c-f.oy*sn,hy=p.y+f.ox*sn+f.oy*c;cx.fillStyle='rgba(255,255,255,.6)';cx.beginPath();cx.arc(hx-1,hy-1,Math.max(.8,Math.abs(p.pts[0][0])*f.s*.25),0,TAU);cx.fill()}}
+        const hx=p.x+f.ox*c-f.oy*sn,hy=p.y+f.ox*sn+f.oy*c,fr=Math.max(1.5,pz*f.s);
+        // 3.4: glossy, like wet glue: bright toward the light, creamy shade below, a hard white shine
+        const bg2=cx.createRadialGradient(hx-fr*.35,hy-fr*.4,fr*.05,hx,hy,fr*1.15);bg2.addColorStop(0,'#ffffff');bg2.addColorStop(.45,'#f4eedc');bg2.addColorStop(1,'#bfb08e');cx.fillStyle=bg2;cx.fill();cx.strokeStyle='rgba(205,188,150,.85)';cx.lineWidth=1;cx.stroke();
+        // a drip that slowly runs down from the blob and ends in a round drop
+        const dl=fr*(.5+.9*Math.min(1,p.age/2.5)),dw=fr*.32,dx0=hx+fr*.15,dy0=hy+fr*.55;
+        cx.beginPath();cx.moveTo(dx0-dw,dy0);cx.quadraticCurveTo(dx0-dw*.35,dy0+dl*.55,dx0-dw*.22,dy0+dl);cx.lineTo(dx0+dw*.22,dy0+dl);cx.quadraticCurveTo(dx0+dw*.35,dy0+dl*.55,dx0+dw,dy0);cx.closePath();
+        const dg=cx.createLinearGradient(dx0-dw,0,dx0+dw,0);dg.addColorStop(0,'#fffdf6');dg.addColorStop(1,'#cfc19f');cx.fillStyle=dg;cx.fill();
+        cx.beginPath();cx.arc(dx0,dy0+dl+dw*.15,dw*.55,0,TAU);cx.fill();
+        cx.fillStyle='rgba(255,255,255,.95)';cx.beginPath();cx.ellipse(hx-fr*.35,hy-fr*.4,fr*.22,fr*.12,-.6,0,TAU);cx.fill();// shine
+        cx.fillStyle='rgba(255,255,255,.7)';cx.beginPath();cx.arc(dx0-dw*.2,dy0+dl,dw*.15,0,TAU);cx.fill()}}
+    else if(p.flash){const R=p.sz*(1+p.age*2),fg=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,R);fg.addColorStop(0,'rgba(255,250,235,.9)');fg.addColorStop(.4,'rgba(255,220,170,.35)');fg.addColorStop(1,'rgba(255,220,170,0)');cx.fillStyle=fg;cx.arc(p.x,p.y,R,0,TAU);cx.fill()}
+    else if(p.ring){cx.strokeStyle='rgba(230,220,200,.55)';cx.lineWidth=Math.max(1,3*(1-p.age/p.life));cx.arc(p.x,p.y,p.sz+p.grow*p.age,0,TAU);cx.stroke()}
     else if(p.puff){const R=p.sz*(1+p.grow*p.age),pg2=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,R);pg2.addColorStop(0,'rgba('+p.col+',.32)');pg2.addColorStop(.6,'rgba('+p.col+',.12)');pg2.addColorStop(1,'rgba('+p.col+',0)');cx.fillStyle=pg2;cx.arc(p.x,p.y,R,0,TAU);cx.fill()}
     else{cx.arc(p.x,p.y,(p.sz||g.u*.014)*(1+(p.grow||0)*p.age),0,TAU);cx.fill()}}
   cx.globalAlpha=1;
