@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 4.3 -->
+<!-- Moon Hopper Version 4.4 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -55,7 +55,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #card:not(.mini) #cp{grid-column:1;margin:0;font-size:16px;line-height:1.25;color:#ff9f43}
 #card:not(.mini) #go{grid-column:2;grid-row:1}
 #card:not(.mini) #go{font-size:15px;min-height:42px;padding:0 16px;border-radius:10px;box-shadow:0 3px 0 rgba(170,78,14,.85),0 6px 10px rgba(0,0,0,.45),inset 0 2px 1px rgba(255,255,255,.55),inset 0 -3px 4px rgba(140,60,8,.3)}
-h1{margin:0!important;cursor:pointer;color:#f4eedc;text-shadow:0 0 .1em rgba(220,225,240,.32),0 0 .28em rgba(170,180,210,.18)}h1 .o{position:relative;display:inline-block}#shot{margin:0 auto;display:flex;align-items:center;justify-content:center;color:#a9b3e0;background:#161d55;border:1px solid #2a3480;border-radius:12px;width:44px;height:44px;padding:0;cursor:pointer;flex:0 0 auto}#shot svg{width:24px;height:24px}@media (max-width:420px){header{gap:8px!important;padding-left:12px!important;padding-right:12px!important}#shot{width:38px;height:38px}#snd{padding:0 9px!important}}#shotview{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}#shotview[hidden]{display:none}#shotview img{max-width:100%;max-height:70vh;border-radius:12px;border:1px solid #2f3a8c;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}#shotview p{margin:0;color:#a9b3e0;font-size:14px;text-align:center}#shotview .row{display:flex;gap:10px}#shotview button{font:600 15px Fredoka,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:10px;border:0;cursor:pointer}#shotsave{background:#ffd166;color:#241a00}#shotshare{background:#2a3480;color:#f4eedc}#shotclose{background:#161d55;color:#f4eedc;border:1px solid #2a3480!important}h1 .o i{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:rgba(150,153,163,.5);box-shadow:inset .012em .012em 0 rgba(90,93,102,.45);pointer-events:none}
+h1{margin:0!important;cursor:pointer;color:#f4eedc;text-shadow:0 0 .1em rgba(220,225,240,.32),0 0 .28em rgba(170,180,210,.18)}h1 .o{position:relative;display:inline-block}#shot{margin:0 auto;display:flex;align-items:center;justify-content:center;color:#a9b3e0;background:#161d55;border:1px solid #2a3480;border-radius:12px;width:44px;height:44px;padding:0;cursor:pointer;flex:0 0 auto}#shot svg{width:24px;height:24px}@media (max-width:420px){header{gap:8px!important;padding-left:12px!important;padding-right:12px!important}#shot{width:38px;height:38px}#snd{padding:0 9px!important}}#shotview{position:fixed;inset:0;z-index:50;background:#05081f;isolation:isolate;contain:layout paint;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}#shotview[hidden]{display:none}body.shotopen>*:not(#shotview){visibility:hidden!important}body.shotopen #go{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}/* 4.4: while the screenshot is open, nothing of the game is drawn behind it, so the phone's share menu has nothing to flicker */#shotview img{max-width:100%;max-height:70vh;border-radius:12px;border:1px solid #2f3a8c;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}#shotview p{margin:0;color:#a9b3e0;font-size:14px;text-align:center}#shotview .row{display:flex;gap:10px}#shotview button{font:600 15px Fredoka,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:10px;border:0;cursor:pointer}#shotsave{background:#ffd166;color:#241a00}#shotshare{background:#2a3480;color:#f4eedc}#shotclose{background:#161d55;color:#f4eedc;border:1px solid #2a3480!important}h1 .o i{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:rgba(150,153,163,.5);box-shadow:inset .012em .012em 0 rgba(90,93,102,.45);pointer-events:none}
 #card h2{margin:0 0 4px;font-size:24px;line-height:1.05;color:var(--ink)}
 #card p{margin:0 0 12px;color:var(--soft);font-size:14px}
 #card .big{font-size:48px;font-weight:700;color:var(--gold);margin:0}
@@ -435,10 +435,13 @@ const S={mode:'menu',t:0,ang:-Math.PI/2,ring:1,rf:1,speed:1.4,score:0,best:0,roc
 
 // stars in the sky
 // 2.6: a deeper sky: soft nebula glow and faint far dust (drawn once per screen size), stars at many depths drifting at their own speeds, and a few bright stars that sparkle
-const sky=Array.from({length:80},()=>{const z=Math.random();return{x:Math.random(),y:Math.random(),z,r:.35+z*1.3,p:rnd(0,TAU),f:rnd(.6,1.7)}});
+const sky=Array.from({length:80},()=>{const z=Math.random();return{x:Math.random(),y:Math.random(),z,r:.35+z*1.3,p:rnd(0,TAU),f:rnd(.6,1.7),h:rnd(0,360)}});
 // 3.3: extra stars toward the left and right sides
-for(let i=0;i<36;i++){const z=Math.random()*.7,e=Math.random()*.2;sky.push({x:i%2?e:1-e,y:Math.random(),z,r:.35+z*1.2,p:rnd(0,TAU),f:rnd(.6,1.7)})}
-const bright=Array.from({length:5},()=>({x:Math.random(),y:Math.random(),r:rnd(.9,1.5),p:rnd(0,TAU),f:rnd(1.4,3.2),c:['#ffffff','#d6e4ff','#fff0cf','#ffffff'][Math.floor(Math.random()*4)]}));
+for(let i=0;i<36;i++){const z=Math.random()*.7,e=Math.random()*.2;sky.push({x:i%2?e:1-e,y:Math.random(),z,r:.35+z*1.2,p:rnd(0,TAU),f:rnd(.6,1.7),h:rnd(0,360)})}
+// 4.4: extra colorful stars that join the sky from 1000 stars
+const sky2=Array.from({length:90},()=>{const z=Math.random();return{x:Math.random(),y:Math.random(),z,r:.45+z*1.4,p:rnd(0,TAU),f:rnd(.6,1.9),h:rnd(0,360)}});
+const bright2=Array.from({length:6},()=>({x:Math.random(),y:Math.random(),r:rnd(1,1.6),p:rnd(0,TAU),f:rnd(1.4,3.2),h:rnd(0,360)}));
+const bright=Array.from({length:5},()=>({x:Math.random(),y:Math.random(),r:rnd(.9,1.5),p:rnd(0,TAU),f:rnd(1.4,3.2),c:['#ffffff','#d6e4ff','#fff0cf','#ffffff'][Math.floor(Math.random()*4)],h:rnd(0,360)}));
 let bgc=null,bgKey='';
 function skyBack(){const k=W+'x'+H+'x'+dpr;if(bgc&&bgKey===k)return bgc;bgKey=k;bgc=bgc||document.createElement('canvas');bgc.width=Math.max(1,Math.round(W*dpr));bgc.height=Math.max(1,Math.round(H*dpr));
   const b=bgc.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0);const m=Math.max(W,H);
@@ -456,13 +459,14 @@ function stretchTitle(){if(card.hidden||!card.classList.contains('mini')||cs.hid
   ct.style.letterSpacing='0px';ct.style.wordSpacing='0px';rg.selectNodeContents(ct);const w=rg.getBoundingClientRect().width;rg.selectNodeContents(cs);const target=rg.getBoundingClientRect().width;
   const txt=ct.textContent,n=Array.from(txt).length,gaps=(txt.match(/ /g)||[]).length,extra=target-w-1;if(!(extra>0)||n<2)return;
   const unit=extra/(n+3*gaps),ls=Math.min(unit,fs*.35),ws=gaps?Math.min(unit*3,fs*.9):0;ct.style.letterSpacing=ls.toFixed(2)+'px';if(ws>0)ct.style.wordSpacing=ws.toFixed(2)+'px';factDirty=true}
-function drawSky(){const now=performance.now()/1000;cx.drawImage(skyBack(),0,0,W,H);cx.fillStyle='#dfe6ff';
-  for(const s of sky){const dx=reduce?0:now*(1.5+9*s.z*s.z)/Math.max(1,W),x=((s.x-dx)%1+1)%1,tw=reduce?.7:.42+.42*Math.sin(now*s.f+s.p);cx.globalAlpha=tw*(.15+.35*s.z);cx.beginPath();cx.arc(x*W,s.y*H,s.r,0,TAU);cx.fill()}
-  for(const s of bright){const fl=reduce?.85:Math.max(.15,.55+.28*Math.sin(now*s.f+s.p)+.17*Math.sin(now*s.f*3.3+s.p*2.1)),X=s.x*W,Y=s.y*H,R=s.r*(.75+.45*fl);
-    cx.globalAlpha=.22*fl;const gl=cx.createRadialGradient(X,Y,0,X,Y,R*5);gl.addColorStop(0,s.c);gl.addColorStop(1,'rgba(200,215,255,0)');cx.fillStyle=gl;cx.beginPath();cx.arc(X,Y,R*5,0,TAU);cx.fill();
-    cx.strokeStyle=s.c;cx.lineCap='round';const L=R*(3+2.5*fl);cx.globalAlpha=.4*fl;cx.lineWidth=.8;cx.beginPath();cx.moveTo(X-L,Y);cx.lineTo(X+L,Y);cx.moveTo(X,Y-L);cx.lineTo(X,Y+L);cx.stroke();
+function drawSky(){const now=performance.now()/1000,col=S.score>=500,more=S.score>=1000;cx.drawImage(skyBack(),0,0,W,H);cx.fillStyle='#dfe6ff';/* 4.4: colorful stars from 500 stars, more of them from 1000 */
+  const dots=more?sky.concat(sky2):sky;
+  for(const s of dots){const dx=reduce?0:now*(1.5+9*s.z*s.z)/Math.max(1,W),x=((s.x-dx)%1+1)%1,tw=reduce?.7:.42+.42*Math.sin(now*s.f+s.p);if(col)cx.fillStyle='hsl('+(s.h|0)+',95%,74%)';cx.globalAlpha=Math.min(1,tw*(.15+.35*s.z)*(col?1.35:1));cx.beginPath();cx.arc(x*W,s.y*H,s.r,0,TAU);cx.fill()}
+  for(const s of more?bright.concat(bright2):bright){const fl=reduce?.85:Math.max(.15,.55+.28*Math.sin(now*s.f+s.p)+.17*Math.sin(now*s.f*3.3+s.p*2.1)),X=s.x*W,Y=s.y*H,R=s.r*(.75+.45*fl),C=col?'hsl('+(s.h|0)+',100%,72%)':s.c;
+    cx.globalAlpha=.22*fl*(col?1.3:1);const gl=cx.createRadialGradient(X,Y,0,X,Y,R*5);gl.addColorStop(0,C);gl.addColorStop(1,col?'hsla('+(s.h|0)+',100%,72%,0)':'rgba(200,215,255,0)');cx.fillStyle=gl;cx.beginPath();cx.arc(X,Y,R*5,0,TAU);cx.fill();
+    cx.strokeStyle=C;cx.lineCap='round';const L=R*(3+2.5*fl);cx.globalAlpha=.4*fl;cx.lineWidth=.8;cx.beginPath();cx.moveTo(X-L,Y);cx.lineTo(X+L,Y);cx.moveTo(X,Y-L);cx.lineTo(X,Y+L);cx.stroke();
     cx.globalAlpha=.18*fl;cx.lineWidth=.6;const l2=L*.4;cx.beginPath();cx.moveTo(X-l2,Y-l2);cx.lineTo(X+l2,Y+l2);cx.moveTo(X-l2,Y+l2);cx.lineTo(X+l2,Y-l2);cx.stroke();
-    cx.globalAlpha=.35+.3*fl;cx.fillStyle='#fff';cx.beginPath();cx.arc(X,Y,R*.7,0,TAU);cx.fill()}
+    cx.globalAlpha=.35+.3*fl;cx.fillStyle=col?'hsl('+(s.h|0)+',100%,88%)':'#fff';cx.beginPath();cx.arc(X,Y,R*.7,0,TAU);cx.fill()}
   cx.globalAlpha=1}
 
 function load(){try{S.best=+localStorage.getItem('moonhop.best')||0;S.muted=localStorage.getItem('moonhop.mute')==='1'}catch(e){}}
@@ -635,7 +639,7 @@ function pos(g,ring,a,rad){const r=rad??g.r[ring];return[g.cx+Math.cos(a)*r,g.cy
 function waitMs(){return 5000/Math.pow(2,Math.min(Math.max(gameNo-1,0),2))}
 // 4.1: the ending plays at normal speed after the first game, twice as fast after the second, four times as fast from the third on
 function tearSpeed(){return 1}/* 4.2: the tear and its flight to the star play at the same speed every game */
-function reset(){gameNo++;Object.assign(S,{mode:'play',t:0,ang:-Math.PI/2,ring:1,rf:1,speed:1.4,score:0,rocks:[],star:null,spawn:1.1,parts:[],trail:[],shake:0});newStar();nextFact();tStart=performance.now();tAcc=0;tRun=true;hidAt=0;scoreEl.textContent='0';card.hidden=true}
+function reset(){gameNo++;Object.assign(S,{mode:'play',t:0,ang:-Math.PI/2,ring:1,rf:1,speed:1.4,score:0,rocks:[],star:null,spawn:1.1,parts:[],trail:[],shake:0});newStar();nextFact();tStart=performance.now();tAcc=0;tRun=true;hidAt=0;scoreEl.textContent='0';card.hidden=true;wow=null}
 
 function newStar(){for(let i=0;i<20;i++){const ring=Math.random()<.5?0:1,a=norm(S.ang+rnd(1.6,4.6));if(S.rocks.some(k=>k.ring===ring&&adist(k.a,a)<.45))continue;S.star={ring,a,born:S.t};return}S.star={ring:S.ring^1,a:norm(S.ang+3),born:S.t}}
 
@@ -650,11 +654,50 @@ function spawnRock(){
     if(S.star&&S.star.ring===ring&&adist(S.star.a,a)<.4)continue;
     const smooth=Math.random()<.4,pts=Array.from({length:8},(_,j)=>smooth?rnd(.88,1.05):rnd(.78,1.08));// 3.6: about 2 in 5 rocks have smooth, curved edges
     // 3.9: from 7 stars on, about 1 rock in 10 is black with gray craters, and never more than 2 black rocks at once
-    const black=S.score>=7&&S.rocks.filter(k=>k.black).length<3&&Math.random()<1/9;/* 4.2: 1 rock in 9, up to 3 at once */
-    S.rocks.push({ring,a,born:S.t,warn:.7,life:rnd(4.5,7),rot:rnd(0,TAU),spin:rnd(-2,2),pts,smooth,black});
+    const lv=S.score,bChance=lv>=100?.5:lv>=20?.25:1/9,bMax=lv>=100?Infinity:3;/* 4.4: 1 in 4 from 20 stars, half of all rocks with no limit from 100 */
+    const black=lv>=7&&S.rocks.filter(k=>k.black).length<bMax&&Math.random()<bChance;/* 4.2: 1 rock in 9, up to 3 at once */
+    S.rocks.push({ring,a,born:S.t,warn:.7,life:rnd(4.5,7),rot:rnd(0,TAU),spin:rnd(-2,2),pts,smooth,black,lvl:lv});
     return;
   }
 }
+
+
+// 4.4: crater colors by how many stars the player had when the rock appeared. Gray craters stay on black rocks.
+const CR_HUES=[130,165,190,215,265,300,330,45,25];
+function crColors(k,hs){const lv=k.lvl||0;let mode=0;
+  if(k.black&&lv>=100)mode=2;else if(k.black&&lv>=20)mode=1;else if(!k.black&&lv>=200)mode=2;
+  if(!mode||!hs.length)return;
+  const pick=()=>mode===1?130:CR_HUES[Math.floor(Math.random()*CR_HUES.length)];
+  const order=hs.map((_,i)=>i).sort(()=>Math.random()-.5);
+  if(k.black){// at least one gray and at least one colored
+    order.forEach((i,j)=>{hs[i][3]=j===0?null:(j===1||Math.random()<.6)?pick():null})}
+  else{order.forEach((i,j)=>{hs[i][3]=(j===0||Math.random()<.55)?pick():null})}}
+
+// 4.4: "Wow 20 Stars!" in firework sparks at 20 stars, every 100 up to 1000, then every 1000
+function isWow(n){return n===20||(n>=100&&n<=1000&&n%100===0)||(n>1000&&n%1000===0)}
+let wow=null;
+function startWow(n){if(!W)return;const txt='Wow '+n+' Stars!',g=geo(),F='Fredoka,system-ui,sans-serif';
+  const oc=document.createElement('canvas'),o=oc.getContext('2d');o.font='700 100px '+F;const w100=o.measureText(txt).width||1;
+  const fs=Math.max(18,Math.min(100*W*.9/w100,(g.r[0]-g.P)*.95,H*.11,96)),tw=w100*fs/100,step=Math.max(2.4,fs/15);
+  oc.width=Math.ceil(tw+8);oc.height=Math.ceil(fs*1.35);o.font='700 '+fs+'px '+F;o.textBaseline='middle';o.fillStyle='#fff';o.fillText(txt,4,oc.height/2);
+  const d=o.getImageData(0,0,oc.width,oc.height).data,cyT=g.cy-(g.P+g.r[0])/2,x0=(W-oc.width)/2,y0=cyT-oc.height/2;/* centered in the clear sky between the big moon and the inner ring, away from the fun facts */
+  const bursts=[[W*.25,cyT+fs*.9],[W*.5,cyT+fs*1.1],[W*.75,cyT+fs*.9]],pts=[];
+  for(let y=0;y<oc.height;y+=step)for(let x=0;x<oc.width;x+=step){const xi=Math.floor(x+rnd(0,step*.4)),yi=Math.floor(y+rnd(0,step*.4));if(d[(yi*oc.width+xi)*4+3]>140){
+    const tx=x0+xi,ty=y0+yi,b=bursts[Math.min(2,Math.floor(xi/oc.width*3))];
+    pts.push({ox:b[0],oy:b[1],tx,ty,dl:rnd(0,.3)+Math.floor(xi/oc.width*3)*.12,h:(xi/oc.width*320+rnd(-20,20)+360)%360,ph:rnd(0,TAU),fall:rnd(.6,1.4),wh:Math.random()<.12,r:step*rnd(.38,.55)})}}
+  const sparks=[];for(const b of bursts)for(let i=0;i<34;i++){const a=rnd(0,TAU),v=rnd(.35,1)*fs*2.2;sparks.push({x:b[0],y:b[1],vx:Math.cos(a)*v,vy:Math.sin(a)*v,h:CR_HUES[Math.floor(Math.random()*CR_HUES.length)],dl:rnd(0,.25)+bursts.indexOf(b)*.12})}
+  wow={age:0,dur:3.4,pts,sparks,fs};
+  tone(523,.12,'triangle',.09);setTimeout(()=>tone(659,.12,'triangle',.09),110);setTimeout(()=>tone(784,.14,'triangle',.09),220);setTimeout(()=>tone(1047,.3,'triangle',.1),340)}
+function stepWow(dt){if(!wow)return;wow.age+=dt;for(const p of wow.sparks)if(wow.age>p.dl){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.18,dt);p.vy=p.vy*Math.pow(.18,dt)+wow.fs*1.4*dt}if(wow.age>wow.dur)wow=null}
+function drawWow(){if(!wow)return;const A=wow.age,D=wow.dur,fade=Math.min(1,Math.max(0,(D-A)/.9));cx.save();cx.globalCompositeOperation='lighter';
+  for(const p of wow.sparks){const e=A-p.dl;if(e<=0||e>1.3)continue;const al=Math.max(0,1-e/1.3);cx.globalAlpha=al;cx.fillStyle='hsl('+p.h+',100%,65%)';cx.beginPath();cx.arc(p.x,p.y,Math.max(1,wow.fs*.035),0,TAU);cx.fill()}
+  for(const p of wow.pts){const e=Math.min(1,Math.max(0,(A-p.dl)/.6));if(e<=0)continue;const k=1-Math.pow(1-e,3);let x=p.ox+(p.tx-p.ox)*k,y=p.oy+(p.ty-p.oy)*k;
+    const late=A-(D-1.1);if(late>0)y+=late*late*wow.fs*.9*p.fall;
+    const tw=e<1?1:.62+.38*Math.sin(A*18+p.ph),col=p.wh?'#ffffff':'hsl('+p.h+',100%,66%)';
+    if(e<1){cx.globalAlpha=.5*fade;cx.strokeStyle=col;cx.lineWidth=p.r;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-(p.tx-p.ox)*.1*(1-k),y-(p.ty-p.oy)*.1*(1-k));cx.stroke()}
+    cx.globalAlpha=.22*tw*fade;cx.fillStyle=col;cx.beginPath();cx.arc(x,y,p.r*2.4,0,TAU);cx.fill();
+    cx.globalAlpha=tw*fade;cx.beginPath();cx.arc(x,y,p.r,0,TAU);cx.fill()}
+  cx.restore();cx.globalAlpha=1}
 
 function rockOutline(k,ox,oy,R){// 3.6: traces a rock; smooth rocks curve through the midpoints of their corners
   const P=k.pts.map((q,j)=>{const a=j/k.pts.length*TAU;return[ox+Math.cos(a)*R*q,oy+Math.sin(a)*R*q]}),N=P.length;cx.beginPath();
@@ -691,7 +734,7 @@ function update(dt){
   S.spawn-=dt;if(S.spawn<=0){spawnRock();S.spawn=Math.max(.45,1.5-S.score*.045)}
   S.rocks=S.rocks.filter(k=>S.t-k.born<k.life);
   for(const k of S.rocks){k.rot+=k.spin*dt;const age=S.t-k.born;if(age<k.warn||age>k.life-.3)continue;const p=pos(g,k.ring,k.a);if(Math.hypot(p[0]-m[0],p[1]-m[1])<g.mr+g.kr*.82){over(k);return}}
-  if(S.star){const p=pos(g,S.star.ring,S.star.a);if(Math.hypot(p[0]-m[0],p[1]-m[1])<g.mr+g.sr*.9){S.score++;scoreEl.textContent=S.score;burst(p[0],p[1],'#ffd166',16,g.u*.7);tone(880,.1,'sine',.1);setTimeout(()=>tone(1320,.14,'sine',.08),70);newStar()}}
+  if(S.star){const p=pos(g,S.star.ring,S.star.a);if(Math.hypot(p[0]-m[0],p[1]-m[1])<g.mr+g.sr*.9){S.score++;scoreEl.textContent=S.score;if(isWow(S.score))startWow(S.score);burst(p[0],p[1],'#ffd166',16,g.u*.7);tone(880,.1,'sine',.1);setTimeout(()=>tone(1320,.14,'sine',.08),70);newStar()}}
 }
 
 function stepParts(dt){for(const p of S.parts){p.age+=dt;if(p.linger){const k=Math.pow(.25,dt);p.vx=p.dx+(p.vx-p.dx)*k;p.vy=p.dy+(p.vy-p.dy)*k}else{p.vx*=.97;p.vy*=.97}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.linger&&p.pts)p.spin*=Math.pow(.6,dt);if(p.pts)p.rot+=p.spin*dt}if(S.mode==='over'&&S.backAt&&!S.cleared&&performance.now()>=S.backAt){S.cleared=1;const n0=performance.now();for(const p of S.parts)if(p.linger)p.gone=n0;tone(784,.1,'triangle',.07);setTimeout(()=>tone(1175,.16,'triangle',.06),90)}/* 3.10: all the crash debris vanishes as the little moon pops back */
@@ -881,14 +924,14 @@ function draw(){
     if(!k.holes){let n=[1,1,1,2,2,2,3,3,3,4,4,5][Math.floor(Math.random()*12)];if(k.black&&n<2)n=2+Math.floor(Math.random()*2);const hs=[];/* 4.1: black rocks always have 2 or more craters, half ones included */// 3.6: five holes is rare (1 in 12)// 3.2: each rock gets its own 1 to 5 craters
       // 3.3: well spaced, and many rocks have one or two craters cut off by the rock's edge, like half holes
       {const ne=Math.min(n,[0,1,1,2,2][Math.floor(Math.random()*5)]),a0=rnd(0,TAU);for(let e=0;e<ne;e++){const a=a0+e*rnd(2.2,4),qr=rnd(.24,.34),d=rnd(.8,.92);hs.push([Math.cos(a)*d,Math.sin(a)*d,qr])}}// up to two craters cut off by the edge
-      for(let tr=0;tr<200&&hs.length<n;tr++){const qr=rnd(.09,n>3?.15:.2),a=rnd(0,TAU),d=rnd(0,.66-qr),qx=Math.cos(a)*d,qy=Math.sin(a)*d;if(hs.every(h=>Math.hypot(h[0]-qx,h[1]-qy)>h[2]+qr+.16))hs.push([qx,qy,qr])}if(k.black)for(let tr=0;tr<60&&hs.length<2;tr++){const a=rnd(0,TAU),qr=rnd(.22,.3),qx=Math.cos(a)*.86,qy=Math.sin(a)*.86;if(hs.every(h=>Math.hypot(h[0]-qx,h[1]-qy)>h[2]+qr+.1))hs.push([qx,qy,qr])}k.holes=hs}
+      for(let tr=0;tr<200&&hs.length<n;tr++){const qr=rnd(.09,n>3?.15:.2),a=rnd(0,TAU),d=rnd(0,.66-qr),qx=Math.cos(a)*d,qy=Math.sin(a)*d;if(hs.every(h=>Math.hypot(h[0]-qx,h[1]-qy)>h[2]+qr+.16))hs.push([qx,qy,qr])}if(k.black)for(let tr=0;tr<60&&hs.length<2;tr++){const a=rnd(0,TAU),qr=rnd(.22,.3),qx=Math.cos(a)*.86,qy=Math.sin(a)*.86;if(hs.every(h=>Math.hypot(h[0]-qx,h[1]-qy)>h[2]+qr+.1))hs.push([qx,qy,qr])}crColors(k,hs);k.holes=hs}
     cx.save();rockOutline(k,0,0,g.kr);cx.clip();// craters stay inside the rock's outline
-    for(const [qx,qy,qr] of k.holes){const X=qx*kr,Y=qy*kr,R=qr*kr;
+    for(const [qx,qy,qr,hu] of k.holes){const X=qx*kr,Y=qy*kr,R=qr*kr,cc=hu!=null;
       cx.save();cx.beginPath();cx.arc(X,Y,R,0,TAU);cx.clip();
-      cx.fillStyle=k.black?'rgba(62,62,70,1)':'rgba(55,48,42,.7)';cx.fillRect(X-R,Y-R,R*2,R*2);// shadowed bowl
-      cx.fillStyle=k.black?'rgba(118,118,128,1)':'rgba(150,138,124,.75)';cx.beginPath();cx.arc(X-Lx*R*.35,Y-Ly*R*.35,R*.85,0,TAU);cx.fill();// lit far side of the bowl
+      cx.fillStyle=cc?(k.black?'hsl('+hu+',85%,28%)':'hsl('+hu+',75%,30%)'):k.black?'rgba(62,62,70,1)':'rgba(55,48,42,.7)';cx.fillRect(X-R,Y-R,R*2,R*2);// shadowed bowl
+      cx.fillStyle=cc?(k.black?'hsl('+hu+',95%,55%)':'hsl('+hu+',90%,56%)'):k.black?'rgba(118,118,128,1)':'rgba(150,138,124,.75)';cx.beginPath();cx.arc(X-Lx*R*.35,Y-Ly*R*.35,R*.85,0,TAU);cx.fill();// lit far side of the bowl
       cx.restore();
-      cx.strokeStyle=k.black?'rgba(165,165,175,.55)':'rgba(240,230,215,.55)';cx.lineWidth=Math.max(.6,R*.18);cx.beginPath();cx.arc(X,Y,R,Math.atan2(-Ly,-Lx)-1.2,Math.atan2(-Ly,-Lx)+1.2);cx.stroke()}// bright rim facing the light
+      cx.strokeStyle=cc?'hsla('+hu+',100%,82%,.9)':k.black?'rgba(165,165,175,.55)':'rgba(240,230,215,.55)';cx.lineWidth=Math.max(.6,R*.18);cx.beginPath();cx.arc(X,Y,R,Math.atan2(-Ly,-Lx)-1.2,Math.atan2(-Ly,-Lx)+1.2);cx.stroke()}// bright rim facing the light
     cx.restore();rockOutline(k,0,0,g.kr);cx.lineWidth=g.u*.01;cx.strokeStyle='#ff5d73';cx.stroke();
     cx.restore();cx.globalAlpha=1}
   // trail
@@ -949,12 +992,13 @@ cx.fillStyle=p.col;cx.beginPath();
     cx.arc(g.cx+rm*Math.cos(A2),g.cy+rm*Math.sin(A2),lw/2,A2,A2-Math.PI,true);
     cx.arc(g.cx,g.cy,rm-lw/2,A2,A1,false);cx.arc(g.cx+rm*Math.cos(A1),g.cy+rm*Math.sin(A1),lw/2,A1+Math.PI,A1,true);cx.closePath();
     const bg=cx.createRadialGradient(g.cx,g.cy+rm,0,g.cx,g.cy+rm,Math.max(cw*.7,lw));bg.addColorStop(0,'rgba(0,0,8,.45)');bg.addColorStop(1,'rgba(0,0,8,0)');cx.fillStyle=bg;cx.fill()}// 2.4: no outline; 2.6: only a soft shade that fades out, so no box shows against the sky
+  drawWow()
 }
 
 let last=0;
 function frame(now){requestAnimationFrame(frame);if(shotOpen){last=now;return}const dt=Math.min(.05,(now-(last||now))/1000);last=now;
   try{if(S.mode==='play')update(dt);else if(S.mode==='menu'){S.t+=dt;S.ang=norm(S.ang+.9*dt);S.rf+=((Math.sin(S.t*.7)>0?1:0)-S.rf)*Math.min(1,dt*6)}else S.t+=dt;
-  stepParts(dt);if(S.mode==='over'&&!S.cardUp&&S.showCard&&performance.now()>=S.cardAt)S.showCard();draw();if(tRun)tmEl.textContent=fmtT(elapsed())}catch(e){console.error(e)}}
+  stepParts(dt);stepWow(dt);if(S.mode==='over'&&!S.cardUp&&S.showCard&&performance.now()>=S.cardAt)S.showCard();draw();if(tRun)tmEl.textContent=fmtT(elapsed())}catch(e){console.error(e)}}
 
 function start(){tone(660,.08,'triangle',.08);reset()}
 function primary(){if(S.mode==='play')hop();else if(S.mode==='menu'||S.cardUp)start()}
@@ -990,11 +1034,11 @@ function takeShot(){
   o.textBaseline='middle';o.fillStyle='#f4eedc';o.font='700 '+Math.round(28*k)+'px Fredoka,system-ui,sans-serif';o.fillText('Moon Hopper',16*k,hb*k/2);
   o.textAlign='right';o.fillStyle='#ffd166';o.font='600 '+Math.round(20*k)+'px Fredoka,system-ui,sans-serif';o.fillText(S.score+(S.score===1?' star':' stars'),c.width-16*k,hb*k/2);
   const tm=tmEl.textContent;if(tm){o.textAlign='center';o.fillStyle='#a9b3e0';o.font='500 '+Math.round(14*k)+'px Fredoka,system-ui,sans-serif';o.fillText(tm,c.width/2,c.height-18*k)}
-  c.toBlob(b=>{if(!b)return;shotBlob=b;view.querySelector('p').textContent='Tap Save, or press and hold the picture to save it.';if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl=URL.createObjectURL(b);vimg.src=shotUrl;view.hidden=false;if(!shotOpen){shotOpen=true;shotPaused=performance.now()}},'image/png');
+  c.toBlob(b=>{if(!b)return;shotBlob=b;view.querySelector('p').textContent='Tap Save, or press and hold the picture to save it.';if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl=URL.createObjectURL(b);vimg.src=shotUrl;view.hidden=false;document.body.classList.add('shotopen');if(!shotOpen){shotOpen=true;shotPaused=performance.now()}},'image/png');
   tone(1200,.08,'square',.04,600)}
 shot.addEventListener('click',e=>{e.stopPropagation();shot.blur();takeShot()});
 view.addEventListener('pointerdown',e=>e.stopPropagation());
-document.getElementById('shotclose').addEventListener('click',()=>{view.hidden=true;if(shotOpen){shotOpen=false;const n=performance.now()-shotPaused;if(tRun)tStart+=n;if(S.mode==='over'){S.overAt+=n;S.cardAt+=n;if(S.backAt)S.backAt+=n;if(S.tearEnd)S.tearEnd+=n;if(S.evapAt)S.evapAt+=n}if(roLate){roLate=false;size();placeFact()}}});
+document.getElementById('shotclose').addEventListener('click',()=>{view.hidden=true;document.body.classList.remove('shotopen');if(shotOpen){shotOpen=false;const n=performance.now()-shotPaused;if(tRun)tStart+=n;if(S.mode==='over'){S.overAt+=n;S.cardAt+=n;if(S.backAt)S.backAt+=n;if(S.tearEnd)S.tearEnd+=n;if(S.evapAt)S.evapAt+=n}if(roLate){roLate=false;size();placeFact()}}});
 let dlNs;if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dlNs=d}).catch(()=>{dlNs=null});
 const shotMsg=view.querySelector('p');
 document.getElementById('shotsave').addEventListener('click',async()=>{
@@ -1009,7 +1053,7 @@ let shotBusy=false,shareBusy=false;
 const shareBtn=document.getElementById('shotshare');
 function canShareShot(){if(window.MoonHopperApp&&MoonHopperApp.shareImage)return true;try{return !!(navigator.canShare&&navigator.canShare({files:[new File([new Blob(['x'],{type:'image/png'})],'t.png',{type:'image/png'})]}))}catch(e){return false}}
 shareBtn.hidden=!canShareShot();
-shareBtn.addEventListener('click',async()=>{if(!shotBlob||shareBusy)return;shareBusy=true;const name='moon-hopper-'+Date.now()+'.png';
+shareBtn.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation();if(!shotBlob||shareBusy)return;shareBusy=true;const name='moon-hopper-'+Date.now()+'.png';
   try{if(window.MoonHopperApp&&MoonHopperApp.shareImage){const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(shotBlob)});if(!MoonHopperApp.shareImage(d,name))shotMsg.textContent='Could not open sharing. Use Save instead.';return}
     const f=new File([shotBlob],name,{type:'image/png'});await navigator.share({files:[f],title:'Moon Hopper'})}
   catch(err){if(!(err&&err.name==='AbortError'))shotMsg.textContent='Sharing is not available here. Use Save instead.'}
