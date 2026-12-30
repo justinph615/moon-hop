@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 4.5 -->
+<!-- Moon Hopper Version 4.6 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
-  - Fun Facts: start on line 90
-  - Game code: starts on line 406
+  - Fun Facts: start on line 101
+  - Game code: starts on line 417
 -->
 <title>Moon Hopper</title>
 <meta name="claude:search" content="Moon Hopper is a small one-button arcade game. A little moon circles a big gray moon whose face watches it, smiling while you play and making an open-mouthed worried frown when you lose. You tap or press space to hop between two orbits, collecting gold stars and dodging rocks, with a timer that counts minutes, seconds, milliseconds and microseconds. Each game shows one glowing fun fact about the Moon or space in four languages, one in each corner. Similar to orbit dodging and endless runner games.">
@@ -459,6 +459,18 @@ function stretchTitle(){if(card.hidden||!card.classList.contains('mini')||cs.hid
   ct.style.letterSpacing='0px';ct.style.wordSpacing='0px';rg.selectNodeContents(ct);const w=rg.getBoundingClientRect().width;rg.selectNodeContents(cs);const target=rg.getBoundingClientRect().width;
   const txt=ct.textContent,n=Array.from(txt).length,gaps=(txt.match(/ /g)||[]).length,extra=target-w-1;if(!(extra>0)||n<2)return;
   const unit=extra/(n+3*gaps),ls=Math.min(unit,fs*.35),ws=gaps?Math.min(unit*3,fs*.9):0;ct.style.letterSpacing=ls.toFixed(2)+'px';if(ws>0)ct.style.wordSpacing=ws.toFixed(2)+'px';factDirty=true}
+// 4.6: from 500 stars, more colorful stars join the sky: some that flicker fast and some that shine steadily; more of both from 1000
+const mkFl=n=>Array.from({length:n},()=>{const z=Math.random();return{x:Math.random(),y:Math.random(),z,r:.5+z*1.3,p:rnd(0,TAU),f:rnd(2.5,6),h:rnd(0,360)}});
+const mkSo=n=>Array.from({length:n},()=>{const z=.3+Math.random()*.7;return{x:Math.random(),y:Math.random(),z,r:.8+z*1.1,h:rnd(0,360)}});
+const fl5=mkFl(70),so5=mkSo(24),fl10=mkFl(80),so10=mkSo(28);let sky5At=0,sky10At=0;
+function drawSky46(now){if(S.score>=500){if(!sky5At)sky5At=now}else sky5At=0;if(S.score>=1000){if(!sky10At)sky10At=now}else sky10At=0;if(!sky5At)return;
+  const layer=(fl,so,t0)=>{const fin=Math.min(1,(now-t0)/2.5);// they fade in over a couple of seconds
+    for(const s of fl){const dx=reduce?0:now*(1.5+9*s.z*s.z)/Math.max(1,W),x=((s.x-dx)%1+1)%1,f=reduce?.8:Math.max(0,.5+.32*Math.sin(now*s.f+s.p)+.18*Math.sin(now*s.f*2.7+s.p*1.9));
+      cx.globalAlpha=fin*f*(.45+.5*s.z);cx.fillStyle='hsl('+(s.h|0)+',100%,72%)';cx.beginPath();cx.arc(x*W,s.y*H,s.r,0,TAU);cx.fill()}
+    for(const s of so){const dx=reduce?0:now*(1.5+9*s.z*s.z)/Math.max(1,W),X=((s.x-dx)%1+1)%1*W,Y=s.y*H;
+      cx.globalAlpha=fin*.22;cx.fillStyle='hsl('+(s.h|0)+',100%,70%)';cx.beginPath();cx.arc(X,Y,s.r*2.6,0,TAU);cx.fill();
+      cx.globalAlpha=fin*.95;cx.fillStyle='hsl('+(s.h|0)+',100%,78%)';cx.beginPath();cx.arc(X,Y,s.r,0,TAU);cx.fill()}};
+  layer(fl5,so5,sky5At);if(sky10At)layer(fl10,so10,sky10At);cx.globalAlpha=1}
 function drawSky(){const now=performance.now()/1000,col=S.score>=500,more=S.score>=1000;cx.drawImage(skyBack(),0,0,W,H);cx.fillStyle='#dfe6ff';/* 4.4: colorful stars from 500 stars, more of them from 1000 */
   const dots=more?sky.concat(sky2):sky;
   for(const s of dots){const dx=reduce?0:now*(1.5+9*s.z*s.z)/Math.max(1,W),x=((s.x-dx)%1+1)%1,tw=reduce?.7:.42+.42*Math.sin(now*s.f+s.p);if(col)cx.fillStyle='hsl('+(s.h|0)+',95%,74%)';cx.globalAlpha=Math.min(1,tw*(.15+.35*s.z)*(col?1.35:1));cx.beginPath();cx.arc(x*W,s.y*H,s.r,0,TAU);cx.fill()}
@@ -467,15 +479,29 @@ function drawSky(){const now=performance.now()/1000,col=S.score>=500,more=S.scor
     cx.strokeStyle=C;cx.lineCap='round';const L=R*(3+2.5*fl);cx.globalAlpha=.4*fl;cx.lineWidth=.8;cx.beginPath();cx.moveTo(X-L,Y);cx.lineTo(X+L,Y);cx.moveTo(X,Y-L);cx.lineTo(X,Y+L);cx.stroke();
     cx.globalAlpha=.18*fl;cx.lineWidth=.6;const l2=L*.4;cx.beginPath();cx.moveTo(X-l2,Y-l2);cx.lineTo(X+l2,Y+l2);cx.moveTo(X-l2,Y+l2);cx.lineTo(X+l2,Y-l2);cx.stroke();
     cx.globalAlpha=.35+.3*fl;cx.fillStyle=col?'hsl('+(s.h|0)+',100%,88%)':'#fff';cx.beginPath();cx.arc(X,Y,R*.7,0,TAU);cx.fill()}
-  cx.globalAlpha=1}
+  cx.globalAlpha=1;drawSky46(now)}
 
 function load(){try{S.best=+localStorage.getItem('moonhop.best')||0;S.muted=localStorage.getItem('moonhop.mute')==='1'}catch(e){}}
 function save(){try{localStorage.setItem('moonhop.best',S.best);localStorage.setItem('moonhop.mute',S.muted?'1':'0')}catch(e){}}
 
 
 // sound
-let ac=null;
-function tone(f,d,type,vol,slide){if(S.muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f,n);if(slide)o.frequency.exponentialRampToValueAtTime(slide,n+d);g.gain.setValueAtTime(vol||.12,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}catch(e){}}
+let ac=null,nbuf=null;
+// 4.6: the sound engine and a short burst of noise (for firework booms and crackles) are made ahead of time, not on the first tap,
+// so starting a game doesn't hitch while the phone sets up its audio
+function audioInit(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(!nbuf){const n=Math.floor(ac.sampleRate*1.2);nbuf=ac.createBuffer(1,n,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}}catch(e){}return ac}
+function audio(){if(S.muted)return null;try{audioInit();if(ac&&ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
+function tone(f,d,type,vol,slide){const a=audio();if(!a)return;try{const o=a.createOscillator(),g=a.createGain(),n=a.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f,n);if(slide)o.frequency.exponentialRampToValueAtTime(slide,n+d);g.gain.setValueAtTime(vol||.12,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(a.destination);o.start(n);o.stop(n+d)}catch(e){}}
+// 4.6: firework sounds: a rising whistle, a deep boom, and the crackle of sparks
+function fwWhistle(t,d){const a=audio();if(!a)return;try{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(700,t);o.frequency.exponentialRampToValueAtTime(2100,t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.05);g.gain.setValueAtTime(.045,t+d*.8);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02);
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),h=a.createGain();s.buffer=nbuf;f.type='bandpass';f.Q.value=4;f.frequency.setValueAtTime(1500,t);f.frequency.exponentialRampToValueAtTime(4000,t+d);
+  h.gain.setValueAtTime(.0001,t);h.gain.exponentialRampToValueAtTime(.05,t+.06);h.gain.exponentialRampToValueAtTime(.0005,t+d);s.connect(f).connect(h).connect(a.destination);s.start(t,rnd(0,.5));s.stop(t+d+.02)}catch(e){}}
+function fwBoom(t,vol){const a=audio();if(!a)return;try{const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf;f.type='lowpass';f.frequency.setValueAtTime(1600,t);f.frequency.exponentialRampToValueAtTime(140,t+.55);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0005,t+.75);s.connect(f).connect(g).connect(a.destination);s.start(t,rnd(0,.4));s.stop(t+.78);
+  const o=a.createOscillator(),og=a.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+.3);og.gain.setValueAtTime(vol*.8,t);og.gain.exponentialRampToValueAtTime(.001,t+.34);o.connect(og).connect(a.destination);o.start(t);o.stop(t+.36)}catch(e){}}
+function fwCrackle(t,dur,n,vol){const a=audio();if(!a)return;try{for(let i=0;i<n;i++){const t1=t+Math.random()*dur,d=rnd(.008,.028),s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf;f.type='highpass';f.frequency.value=rnd(1800,4500);
+  g.gain.setValueAtTime(vol*rnd(.5,1.3),t1);g.gain.exponentialRampToValueAtTime(.0005,t1+d);s.connect(f).connect(g).connect(a.destination);s.start(t1,rnd(0,1));s.stop(t1+d+.005)}}catch(e){}}
 
 function size(){const r=stage.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2.5);W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
 let shotOpen=false,shotPaused=0,roLate=false;/* 4.3: while the screenshot viewer is open, the game behind it holds still */
@@ -488,7 +514,7 @@ const LANGS=[['en','ltr'],['es','ltr'],['it','ltr'],['ja','ltr'],['zh','ltr'],['
 const FACTS=Array.isArray(window.MOON_FACTS)?window.MOON_FACTS:[];
 let bag=[],fact=null;
 function placeFact(){factDirty=true}
-function fit(){fCache.clear();factDirty=true}
+function fit(){if(S.mode==='play'){fontsLate=true;return}fCache.clear();factDirty=true}// 4.6: a font that finishes loading mid-game no longer makes the game redraw the fact while you play
 
 // the fact is drawn on the canvas, behind everything, curved along rings around the big moon:
 
@@ -609,16 +635,22 @@ function buildFactRaw(){if(!W)return;fcv.width=Math.max(1,Math.round(W*dpr));fcv
     fc.font=fontFor('en',tagFs);fc.direction=rtl?'rtl':'ltr';fc.textAlign=right?'right':'left';if(rtl)fc.textAlign=right?'left':'right';fc.shadowBlur=0;fc.fillStyle='#b8b2dc';
     {const ty=bottom?y0+(lines.length-1)*lh+lh/2+tagH/2:y0-lh/2-tagH/2;fc.save();fc.direction='ltr';fc.textAlign=right?'right':'left';fc.fillText(LNAME[l],x,ty);fc.restore()}});
   fc.setTransform(1,0,0,1,0,0);fc.shadowBlur=0;fc.globalAlpha=1}
-function loadFactFonts(){if(!document.fonts||!document.fonts.load||!fact)return;try{if(LANGS.every((L,i)=>document.fonts.check(fontFor(L[0],16),fact[i]||'a')))return}catch(e){}Promise.all(LANGS.map((L,i)=>document.fonts.load(fontFor(L[0],16),fact[i]||'a').catch(()=>{}))).then(()=>{fCache.clear();factDirty=true;if(S.mode!=='play')draw()}).catch(()=>{})}
+function loadFactFonts(){if(!document.fonts||!document.fonts.load||!fact)return;try{if(LANGS.every((L,i)=>document.fonts.check(fontFor(L[0],16),fact[i]||'a')))return}catch(e){}Promise.all(LANGS.map((L,i)=>document.fonts.load(fontFor(L[0],16),fact[i]||'a').catch(()=>{}))).then(()=>{fit();if(S.mode!=='play')draw()}).catch(()=>{})}
 function showFact(){if(!fact)return;const f0=fact,dom=()=>{if(fact!==f0)return;[fai,fbi].forEach(e=>e.textContent='');LANGS.forEach((L,i)=>{const p=document.createElement('p');p.lang=L[0];p.dir=L[1];p.textContent=factText(i);(i<5?fai:fbi).appendChild(p)})};if(S.mode==='play'&&window.requestIdleCallback)requestIdleCallback(dom,{timeout:2000});else dom();factDirty=true;loadFactFonts()}
 function pickFact(){if(!bag.length){bag=FACTS.map((_,i)=>i);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}}const f=FACTS[bag.pop()],o=[1,2,3,4,5,6,7,8,9];for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return{f,o}}
 function nextFact(){if(!FACTS.length){fx.hidden=true;return}const n=pendFact||pickFact();pendFact=null;fact=n.f;others=n.o;grp=-1;rotateLangs();showFact()}
 // 4.1: while Play again (or the start screen) is up, the next game's fact is picked, its fonts loaded and its three in-game layouts drawn, one at a time
-function prepNextFact(){if(!FACTS.length||pendFact)return;const n=pickFact();pendFact=n;
-  const step=gi=>{if(pendFact!==n||S.mode==='play'||gi>2||!W)return;const sf=fact,sp=pick,so=others,sc=fcv,sd=factDirty;fact=n.f;others=n.o;pick=[0,...n.o.slice(gi*3,gi*3+3)];forcePlay=true;
-    try{buildFact()}catch(e){}finally{forcePlay=false;fact=sf;pick=sp;others=so;fcv=sc;factDirty=sd}setTimeout(()=>step(gi+1),150)};
-  const go2=()=>setTimeout(()=>step(0),250);
-  if(document.fonts&&document.fonts.load)Promise.all(LANGS.map((L,i)=>document.fonts.load(fontFor(L[0],16),n.f[i]||'a').catch(()=>{}))).then(go2,go2);else go2()}
+// 4.6: this now runs from the game loop every time the start screen or Play again is up (before, it only ran once, for the first game,
+// so later games began by drawing their fact while you played, which caused a hitch). It also redraws any layout a font change threw away.
+let warmFontsOk=false,fontsLate=false,lastWarm=0;
+function prepNextFact(){if(!FACTS.length||pendFact)return;const n=pickFact();pendFact=n;warmFontsOk=false;const ok=()=>{if(pendFact===n)warmFontsOk=true};
+  if(document.fonts&&document.fonts.load){Promise.all(LANGS.map((L,i)=>document.fonts.load(fontFor(L[0],16),n.f[i]||'a').catch(()=>{}))).then(ok,ok);setTimeout(ok,2500)}else ok()}
+function warmFact(now){if(S.mode==='play'||!W||!FACTS.length||now-lastWarm<120)return;
+  if(fontsLate){fontsLate=false;fCache.clear();factDirty=true}// fonts that finished loading during a game are used from the next one
+  if(!pendFact)prepNextFact();if(!warmFontsOk)return;const n=pendFact;
+  for(let gi=0;gi<3;gi++){const sf=fact,sp=pick,so=others,sc=fcv,sd=factDirty;let drew=false;fact=n.f;others=n.o;pick=[0,...n.o.slice(gi*3,gi*3+3)];
+    try{if(!fCache.has(factKey())){forcePlay=true;buildFact();drew=true}}catch(e){}finally{forcePlay=false;fact=sf;pick=sp;others=so;fcv=sc;factDirty=sd}
+    if(drew){lastWarm=performance.now();return}}}
 
 
 // timer: minutes, seconds, milliseconds and microseconds of the current run
@@ -639,7 +671,7 @@ function pos(g,ring,a,rad){const r=rad??g.r[ring];return[g.cx+Math.cos(a)*r,g.cy
 function waitMs(){return 5000/Math.pow(2,Math.min(Math.max(gameNo-1,0),2))}
 // 4.1: the ending plays at normal speed after the first game, twice as fast after the second, four times as fast from the third on
 function tearSpeed(){return 1}/* 4.2: the tear and its flight to the star play at the same speed every game */
-function reset(){gameNo++;Object.assign(S,{mode:'play',t:0,ang:-Math.PI/2,ring:1,rf:1,speed:1.4,score:0,rocks:[],star:null,spawn:1.1,parts:[],trail:[],shake:0});newStar();nextFact();tStart=performance.now();tAcc=0;tRun=true;hidAt=0;scoreEl.textContent='0';card.hidden=true;wow=null}
+function reset(){gameNo++;Object.assign(S,{mode:'play',t:0,ang:-Math.PI/2,ring:1,rf:1,speed:1.4,score:0,rocks:[],star:null,spawn:1.1,parts:[],trail:[],shake:0});newStar();nextFact();tStart=performance.now();tAcc=0;tRun=true;hidAt=0;scoreEl.textContent='0';card.hidden=true;wow=null;wowFx=[]}
 
 function newStar(){for(let i=0;i<20;i++){const ring=Math.random()<.5?0:1,a=norm(S.ang+rnd(1.6,4.6));if(S.rocks.some(k=>k.ring===ring&&adist(k.a,a)<.45))continue;S.star={ring,a,born:S.t};return}S.star={ring:S.ring^1,a:norm(S.ang+3),born:S.t}}
 
@@ -693,57 +725,93 @@ function greenCrater(X,Y,R,Lx,Ly,qx,qy,blk){const la=Math.atan2(Ly,Lx),fa=la+Mat
   cx.strokeStyle='hsla(95,100%,84%,.95)';cx.lineWidth=Math.max(.6,R*.16);cx.beginPath();cx.arc(X,Y,R*.97,fa-1.05,fa+1.05);cx.stroke();// bright mint rim on the far side
   cx.strokeStyle='hsla(140,90%,30%,.9)';cx.lineWidth=Math.max(.5,R*.08);cx.beginPath();cx.arc(X,Y,R*.99,la-1.4,la+1.4);cx.stroke()}// dark green edge on the near rim
 
-// 4.5: firework milestones at 20 and 50 stars, every 100 up to 1000, then every 1000.
-// The words curve along the top of the band between the two dashed rings, upright and readable, and sit in the gap
-// between the rocks on the inner ring and the rocks on the outer ring. They are drawn underneath the rocks, the star
-// and the little moon, so they never hide anything you need to see.
+// 4.6: firework milestones at 20 and 50 stars, every 100 up to 1000, then every 1000.
+// A rocket whistles up from the big moon and bursts at the start of the words; a sparkling fuse then runs along the arc
+// from left to right, and each letter pops in with its own little burst and crackle. The words curve along the top of the
+// band between the two dashed rings, under the rocks, the star and the little moon. While they are up, the number
+// counts along with your stars. They stay until a random point 6 to 10 stars past the milestone (20 goes somewhere from
+// 26 to 30), then every letter bursts like a firework, left to right, and the sparks fall and fade.
+// Each letter is drawn once into its own small picture, so showing, counting and bursting cost very little per frame.
 function isWow(n){return n===20||n===50||(n>=100&&n<=1000&&n%100===0)||(n>1000&&n%1000===0)}
-let wow=null;
-function wowLayout(txt,g,o,F){// font size, letter spacing, and each letter's angle along the arc
-  const rm=(g.r[0]+g.r[1])/2,gap=(g.r[1]-g.r[0])-2*g.kr*1.12,maxA=2.75;// clear gap between the rock bodies; at most about 158 degrees of arc
-  let fs=g.u*.24;const chars=[...txt];
-  for(let it=0;it<30;it++){o.font='700 '+fs+'px '+F;const m=o.measureText('W0S!'),capH=(m.actualBoundingBoxAscent||fs*.72)+(m.actualBoundingBoxDescent||0);
-    const ls=fs*.05,ws=chars.map(c=>o.measureText(c).width+ls),tot=ws.reduce((a,b)=>a+b,0)-ls;
-    if((capH+fs*.16<=gap&&tot/rm<=maxA)||fs<10){const asc=m.actualBoundingBoxAscent||fs*.72,rb=rm-(capH/2-(m.actualBoundingBoxDescent||0));// baseline radius puts the letters' middle on the band's middle
-      let cum=0;const T=tot/rm,lets=chars.map((c,i)=>{const a=-Math.PI/2-T/2+(cum+(ws[i]-ls)/2)/rm;cum+=ws[i];return{c,a}});
-      return{fs,rm,rb,asc,capH,T,lets}}
-    fs*=.94}}
-function paintArc(o,L,g,F,mode){o.font='700 '+L.fs+'px '+F;o.textAlign='center';o.textBaseline='alphabetic';o.lineJoin='round';
-  L.lets.forEach((l,i)=>{o.save();o.translate(g.cx+Math.cos(l.a)*L.rb,g.cy+Math.sin(l.a)*L.rb);o.rotate(l.a+Math.PI/2);
-    if(mode==='mask'){o.fillStyle='#fff';o.fillText(l.c,0,0)}
-    else{const h=(i/Math.max(1,L.lets.length-1))*300+10,gr=o.createLinearGradient(0,-L.asc,0,0);gr.addColorStop(0,'hsl('+h+',100%,82%)');gr.addColorStop(.55,'hsl('+h+',100%,63%)');gr.addColorStop(1,'hsl('+(h+18)+',95%,50%)');
-      o.shadowColor='hsla('+h+',100%,60%,.85)';o.shadowBlur=L.fs*.22;o.strokeStyle='rgba(8,6,30,.95)';o.lineWidth=Math.max(2,L.fs*.13);o.strokeText(l.c,0,0);// dark edge so the bright letters stand out on the sky
-      o.shadowBlur=0;o.fillStyle=gr;o.fillText(l.c,0,0);o.lineWidth=Math.max(.8,L.fs*.025);o.strokeStyle='rgba(255,255,255,.75)';o.strokeText(l.c,0,-L.fs*.01)}
-    o.restore()})}
-function startWow(n){if(!W)return;const txt='Wow '+n+' Stars!',g=geo(),F='Fredoka,system-ui,sans-serif';
-  const mc=document.createElement('canvas'),mo=mc.getContext('2d'),L=wowLayout(txt,g,mo,F);
-  // the solid curved words, drawn once at screen resolution
-  const sc=document.createElement('canvas');sc.width=Math.round(W*dpr);sc.height=Math.round(H*dpr);const so=sc.getContext('2d');so.setTransform(dpr,0,0,dpr,0,0);paintArc(so,L,g,F,'solid');
-  // a plain mask of the same words, to place the firework sparks on the letters
-  mc.width=Math.ceil(W);mc.height=Math.ceil(H);paintArc(mo,L,g,F,'mask');
-  const y0=Math.max(0,Math.floor(g.cy-L.rm-L.fs*1.2)),y1=Math.min(mc.height,Math.ceil(g.cy-L.rm*Math.cos(Math.min(Math.PI/2,L.T/2))+L.fs*1.2));
-  const d=mo.getImageData(0,0,mc.width,mc.height).data,step=Math.max(2.4,L.fs/13),pts=[];
-  const qa=[-.31,0,.31].map(f=>-Math.PI/2+f*L.T),bursts=qa.map(a=>[g.cx+Math.cos(a)*L.rm,g.cy+Math.sin(a)*L.rm]);// three bursts along the arc
-  for(let y=y0;y<y1;y+=step)for(let x=0;x<mc.width;x+=step){const xi=Math.floor(x+rnd(0,step*.4)),yi=Math.floor(y+rnd(0,step*.4));if(xi<mc.width&&yi<mc.height&&d[(yi*mc.width+xi)*4+3]>140){
-    const fa=(Math.atan2(yi-g.cy,xi-g.cx)+Math.PI/2)/L.T+.5,bi=Math.max(0,Math.min(2,Math.floor(fa*3))),b=bursts[bi];
-    pts.push({ox:b[0],oy:b[1],tx:xi,ty:yi,dl:rnd(0,.3)+bi*.12,h:(fa*320+rnd(-20,20)+360)%360,ph:rnd(0,TAU),fall:rnd(.6,1.4),wh:Math.random()<.12,r:step*rnd(.32,.45)})}}
-  const sparks=[];for(const [bi,b] of bursts.entries())for(let i=0;i<34;i++){const a=rnd(0,TAU),v=rnd(.35,1)*L.fs*2;sparks.push({x:b[0],y:b[1],vx:Math.cos(a)*v,vy:Math.sin(a)*v,h:CR_HUES[Math.floor(Math.random()*CR_HUES.length)],dl:rnd(0,.25)+bi*.12})}
-  wow={age:0,dur:4.2,pts,sparks,fs:L.fs,img:sc,W,H};
-  tone(523,.12,'triangle',.09);setTimeout(()=>tone(659,.12,'triangle',.09),110);setTimeout(()=>tone(784,.14,'triangle',.09),220);setTimeout(()=>tone(1047,.3,'triangle',.1),340)}
-function stepWow(dt){if(!wow)return;wow.age+=dt;for(const p of wow.sparks)if(wow.age>p.dl){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.18,dt);p.vy=p.vy*Math.pow(.18,dt)+wow.fs*1.4*dt}if(wow.age>wow.dur)wow=null}
-function drawWow(){if(!wow)return;if(wow.W!==W||wow.H!==H){wow=null;return}/* the screen changed size: drop it rather than draw it in the wrong place */
-  const A=wow.age,D=wow.dur,fade=Math.min(1,Math.max(0,(D-A)/.9));cx.save();
-  // the solid words fade in as the sparks land on them, stay readable, then fade out
-  const so=Math.min(1,Math.max(0,(A-.45)/.5))*fade;if(so>0){cx.globalAlpha=so;cx.drawImage(wow.img,0,0,W,H)}
+let wow=null,wowFx=[];// wowFx: loose firework sparks, which keep falling after the words are gone
+const WF='Fredoka,system-ui,sans-serif',wmc=document.createElement('canvas').getContext('2d');
+const wowTxt=n=>'Wow '+n+' Stars!';
+function wowFit(txt,g){// the biggest size whose letters fit the clear gap between the rocks on the two rings, over at most about 158 degrees of arc
+  const o=wmc,rm=(g.r[0]+g.r[1])/2,gap=(g.r[1]-g.r[0])-2*g.kr*1.12,maxA=2.75;let fs=g.u*.24;
+  for(let it=0;it<30;it++){o.font='700 '+fs+'px '+WF;const m=o.measureText('W0S!'),capH=(m.actualBoundingBoxAscent||fs*.72)+(m.actualBoundingBoxDescent||0),ls=fs*.05;
+    const tot=[...txt].reduce((s,c)=>s+o.measureText(c).width+ls,0)-ls;if((capH+fs*.16<=gap&&tot/rm<=maxA)||fs<10)return fs;fs*=.94}
+  return fs}
+function wowPlace(w,g){// each letter's angle along the arc for the current words; letters glide to new spots when the number changes width
+  const o=wmc,fs=w.fs,rm=(g.r[0]+g.r[1])/2;o.font='700 '+fs+'px '+WF;const m=o.measureText('W0S!'),asc=m.actualBoundingBoxAscent||fs*.72,dsc=m.actualBoundingBoxDescent||0,capH=asc+dsc;
+  const chars=[...w.txt],ls=fs*.05,ws=chars.map(c=>o.measureText(c).width+ls),tot=ws.reduce((a,b)=>a+b,0)-ls,T=tot/rm,old=w.lets||[];
+  Object.assign(w,{rm,rb:rm-(capH/2-dsc),capH,asc,T});let cum=0;
+  w.lets=chars.map((c,i)=>{const ta=-Math.PI/2-T/2+(cum+(ws[i]-ls)/2)/rm;cum+=ws[i];const p=old[i];
+    if(p){p.c=c;p.ta=ta;return p}return{c,a:ta,ta,at:w.age||0,bump:-1,boom:0}});
+  if(w.lets.length!==old.length)w.spr.clear()}// letter colors run along the whole word, so a new length means new pictures
+function wowSprite(w,i){const l=w.lets[i],key=l.c+'|'+i;let s=w.spr.get(key);if(s)return s;
+  const fs=w.fs,N=w.lets.length,h=(i/Math.max(1,N-1))*300+10;wmc.font='700 '+fs+'px '+WF;
+  const pad=fs*.42,cw=wmc.measureText(l.c).width+pad*2,ch=w.asc+pad*2+fs*.12,c=document.createElement('canvas');
+  c.width=Math.max(1,Math.ceil(cw*dpr));c.height=Math.max(1,Math.ceil(ch*dpr));const o=c.getContext('2d');o.setTransform(dpr,0,0,dpr,0,0);
+  o.font='700 '+fs+'px '+WF;o.textAlign='center';o.textBaseline='alphabetic';o.lineJoin='round';const x=cw/2,y=pad+w.asc;
+  const gr=o.createLinearGradient(0,y-w.asc,0,y);gr.addColorStop(0,'hsl('+h+',100%,82%)');gr.addColorStop(.55,'hsl('+h+',100%,63%)');gr.addColorStop(1,'hsl('+(h+18)+',95%,50%)');
+  o.shadowColor='hsla('+h+',100%,60%,.85)';o.shadowBlur=fs*.22;o.strokeStyle='rgba(8,6,30,.95)';o.lineWidth=Math.max(2,fs*.13);o.strokeText(l.c,x,y);// dark edge so the bright letters stand out on the sky
+  o.shadowBlur=0;o.fillStyle=gr;o.fillText(l.c,x,y);o.lineWidth=Math.max(.8,fs*.025);o.strokeStyle='rgba(255,255,255,.75)';o.strokeText(l.c,x,y-fs*.01);
+  s={c,w:cw,h:ch,ox:x,oy:y,h2:h};w.spr.set(key,s);return s}
+function wowAt(w,g,a,dr){const r=w.rm+(dr||0);return[g.cx+Math.cos(a)*r,g.cy+Math.sin(a)*r]}
+function fxSpark(x,y,o){if(wowFx.length>1100)wowFx.splice(0,wowFx.length-1100);wowFx.push(Object.assign({x,y,vx:0,vy:0,age:0,life:1,h:50,sz:2,drag:.3,grav:0,tw:0,ph:rnd(0,TAU),streak:0},o))}
+function fxBurst(x,y,n,sp,hues,o){for(let i=0;i<n;i++){const a=i/n*TAU+rnd(-.2,.2),v=sp*rnd(.45,1);fxSpark(x,y,Object.assign({vx:Math.cos(a)*v,vy:Math.sin(a)*v,h:hues[Math.floor(Math.random()*hues.length)]},typeof o==='function'?o():o))}}
+function startWow(n){if(!W)return;if(wow)popWow(0);const g=geo(),txt=wowTxt(n);
+  const w={n0:n,end:n+6+Math.floor(Math.random()*5),n,txt,fs:wowFit(txt,g),age:0,out:-1,spr:new Map(),W,H,launch:.42};
+  wowPlace(w,g);w.dl=Math.min(.1,1.25/w.lets.length);w.lets.forEach((l,i)=>{l.at=w.launch+.14+i*w.dl});w.fuseEnd=w.lets[w.lets.length-1].at;
+  wow=w;
+  const a=audio();if(a){const t=a.currentTime+.02;fwWhistle(t,w.launch);fwBoom(t+w.launch,.26);w.lets.forEach((l,i)=>fwCrackle(t+l.at,.12,3,.05+.02*(i%3)));fwCrackle(t+w.fuseEnd+.1,.5,10,.05)}}
+function wowCount(n){// the number keeps up with your stars while the words are showing
+  const w=wow;if(!w||w.out>=0||n===w.n)return;const g=geo();w.n=n;w.txt=wowTxt(n);wowPlace(w,g);
+  let sx=0,sy=0,k=0;w.lets.forEach(l=>{if(/[0-9]/.test(l.c)){l.bump=0;const p=wowAt(w,g,l.ta);sx+=p[0];sy+=p[1];k++}});
+  if(k)fxBurst(sx/k,sy/k,14,w.fs*2.2,[45,55,190,320],()=>({life:rnd(.45,.8),sz:Math.max(1,w.fs*.045),drag:.12,grav:w.fs*1.2}));
+  if(n>=w.end)popWow(.4)}
+function popWow(delay){// every letter bursts like a firework, left to right, and the sparks fall
+  const w=wow;if(!w||w.out>=0)return;w.out=w.age+delay;w.lets.forEach((l,i)=>{l.pt=w.out+i*.05});w.done=w.out+w.lets.length*.05+.3;
+  const a=audio();if(a){const t=a.currentTime+delay+.01,N=w.lets.length;for(let j=0;j<4;j++)fwBoom(t+j*N*.05/4+rnd(0,.03),.16+.05*(j%2));fwCrackle(t+.15,1.4,28,.045)}}
+function stepWow(dt){
+  for(const p of wowFx){p.age+=dt;const k=Math.pow(p.drag,dt);p.vx*=k;p.vy=p.vy*k+p.grav*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
+  if(wowFx.length)wowFx=wowFx.filter(p=>p.age<p.life);
+  const w=wow;if(!w)return;const A0=w.age;w.age+=dt;const A=w.age;
+  if(w.W!==W||w.H!==H){const g=geo();w.W=W;w.H=H;w.fs=wowFit(w.txt,g);w.spr.clear();wowPlace(w,g);w.lets.forEach(l=>{l.a=l.ta})}// the screen changed size: fit the words to the new rings
+  if(S.mode!=='play'&&w.out<0){w.crash=w.crash??A;if(A-w.crash>1.6)popWow(0)}// after a crash the words stay a moment, then burst
+  const g=geo(),fs=w.fs,all=CR_HUES;
+  // the rocket climbs from the top of the big moon to the first letter, trailing sparks, and bursts there
+  if(A<w.launch){const p=wowRocket(w,g,A/w.launch);if(Math.random()<.9)fxSpark(p[0],p[1],{vx:rnd(-1,1)*fs*.3,vy:rnd(.2,1)*fs*.6,life:rnd(.25,.5),h:40,sz:Math.max(1,fs*.04),drag:.2,grav:fs*.8})}
+  if(A0<w.launch&&A>=w.launch){const p=wowAt(w,g,w.lets[0].a);fxBurst(p[0],p[1],56,fs*4.4,all,()=>({life:rnd(.9,1.6),sz:Math.max(1.4,fs*.065),drag:.1,grav:fs*1.6,tw:1,streak:1}))}
+  // the fuse runs along the words from left to right, lighting each letter with a small burst
+  if(A>=w.launch&&A<w.fuseEnd+.1){const p=wowAt(w,g,wowFuse(w,A),-w.capH*.05);for(let j=0;j<2;j++)fxSpark(p[0],p[1],{vx:rnd(-1,1)*fs*.9,vy:rnd(-1,.5)*fs*.9,life:rnd(.2,.45),h:rnd(35,60),sz:Math.max(1,fs*.035),drag:.15,grav:fs*1.4})}
+  w.lets.forEach((l,i)=>{l.a+=(l.ta-l.a)*Math.min(1,dt*10);if(l.bump>=0){l.bump+=dt;if(l.bump>.35)l.bump=-1}
+    if(A0<l.at&&A>=l.at){const p=wowAt(w,g,l.a),s=wowSprite(w,i);fxBurst(p[0],p[1],12,fs*2.4,[s.h2,s.h2+20,50],()=>({life:rnd(.4,.75),sz:Math.max(1,fs*.045),drag:.12,grav:fs*1.3,tw:1}))}
+    if(l.pt!=null&&!l.boom&&A>=l.pt){l.boom=1;const p=wowAt(w,g,l.a),s=wowSprite(w,i),hs=[s.h2,s.h2+25,s.h2-25,50,0];
+      fxBurst(p[0],p[1],26,fs*3,hs,()=>({life:rnd(1.3,2.3),sz:Math.max(1.2,fs*.055),drag:.35,grav:fs*1.1,tw:1,streak:1}));// a ring of sparks that droops and falls
+      fxBurst(p[0],p[1],8,fs*1.2,[50,0],()=>({life:rnd(.3,.6),sz:Math.max(1.5,fs*.08),drag:.05,grav:0}))}});// a bright flash in the middle
+  if(w.out>=0&&A>w.done)wow=null}
+function wowRocket(w,g,u){const s=[g.cx,g.cy-g.P*1.02],e=wowAt(w,g,w.lets[0].a),c=[(s[0]+e[0])/2,Math.min(s[1],e[1])-w.fs*1.5],k=1-Math.pow(1-u,1.6),m=1-k;
+  return[m*m*s[0]+2*m*k*c[0]+k*k*e[0],m*m*s[1]+2*m*k*c[1]+k*k*e[1]]}
+function wowFuse(w,A){const L=w.lets,u=(A-w.launch)/Math.max(.01,w.fuseEnd-w.launch),a0=L[0].a-.06,a1=L[L.length-1].a;return a0+(a1-a0)*Math.min(1,Math.max(0,u))}
+function drawWow(){
+  if(!wow&&!wowFx.length)return;const g=geo();cx.save();
+  const w=wow;
+  if(w){const A=w.age,fs=w.fs;
+    w.lets.forEach((l,i)=>{let al,sc;const e=(A-l.at)/.22;if(e<=0)return;
+      if(l.pt!=null&&A>=l.pt){const q=(A-l.pt)/.18;if(q>=1)return;al=1-q;sc=1+.6*q}// bursting: the letter swells and is gone
+      else{const k=Math.min(1,e),c1=2.2;al=Math.min(1,e*1.6);sc=k<1?1+(c1+1)*Math.pow(k-1,3)+c1*Math.pow(k-1,2):1;sc=.35+.65*sc}// popping in with a little overshoot
+      if(l.bump>=0)sc*=1+.32*Math.sin(Math.PI*Math.min(1,l.bump/.35));
+      const s=wowSprite(w,i),p=[g.cx+Math.cos(l.a)*w.rb,g.cy+Math.sin(l.a)*w.rb];
+      cx.save();cx.globalAlpha=Math.max(0,al);cx.translate(p[0],p[1]);cx.rotate(l.a+Math.PI/2);cx.translate(0,-w.capH/2);cx.scale(sc,sc);cx.drawImage(s.c,-s.ox,-s.oy+w.capH/2,s.w,s.h);cx.restore()});
+    cx.globalCompositeOperation='lighter';
+    if(A<w.launch){const p=wowRocket(w,g,A/w.launch);cx.globalAlpha=1;cx.fillStyle='#fff6d0';cx.beginPath();cx.arc(p[0],p[1],Math.max(2,fs*.11),0,TAU);cx.fill();cx.globalAlpha=.35;cx.beginPath();cx.arc(p[0],p[1],Math.max(4,fs*.3),0,TAU);cx.fill()}
+    if(A>=w.launch&&A<w.fuseEnd+.1){const p=wowAt(w,g,wowFuse(w,A),-w.capH*.05),fl=.7+.3*Math.sin(A*60);cx.globalAlpha=fl;cx.fillStyle='#ffffff';cx.beginPath();cx.arc(p[0],p[1],Math.max(1.5,fs*.09),0,TAU);cx.fill();cx.globalAlpha=.3*fl;cx.fillStyle='#ffd27a';cx.beginPath();cx.arc(p[0],p[1],Math.max(4,fs*.3),0,TAU);cx.fill()}}
   cx.globalCompositeOperation='lighter';
-  for(const p of wow.sparks){const e=A-p.dl;if(e<=0||e>1.3)continue;const al=Math.max(0,1-e/1.3);cx.globalAlpha=al*.8;cx.fillStyle='hsl('+p.h+',100%,65%)';cx.beginPath();cx.arc(p.x,p.y,Math.max(1,wow.fs*.035),0,TAU);cx.fill()}
-  for(const p of wow.pts){const e=Math.min(1,Math.max(0,(A-p.dl)/.6));if(e<=0)continue;const k=1-Math.pow(1-e,3);let x=p.ox+(p.tx-p.ox)*k,y=p.oy+(p.ty-p.oy)*k;
-    const late=A-(D-1.1);if(late>0)y+=late*late*wow.fs*.9*p.fall;
-    const settle=Math.max(0,Math.min(1,(A-p.dl-.45)/.35)),dim=1-.86*settle*(late>0?0:1);// once the words show, the sparks dim to a light twinkle on the letters
-    const tw=e<1?1:.62+.38*Math.sin(A*18+p.ph),col=p.wh?'#ffffff':'hsl('+p.h+',100%,66%)';
-    if(e<1){cx.globalAlpha=.5*fade;cx.strokeStyle=col;cx.lineWidth=p.r;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-(p.tx-p.ox)*.1*(1-k),y-(p.ty-p.oy)*.1*(1-k));cx.stroke()}
-    cx.globalAlpha=.18*tw*fade*dim;cx.fillStyle=col;cx.beginPath();cx.arc(x,y,p.r*2.2,0,TAU);cx.fill();
-    cx.globalAlpha=tw*fade*dim;cx.beginPath();cx.arc(x,y,p.r,0,TAU);cx.fill()}
+  for(const p of wowFx){const f=1-p.age/p.life;let al=f*f*(p.tw?(.55+.45*Math.sin(p.age*30+p.ph)):1);if(al<=.01)continue;cx.globalAlpha=Math.min(1,al);
+    cx.fillStyle='hsl('+p.h+',100%,'+(p.age<.12?85:66)+'%)';
+    if(p.streak){cx.strokeStyle=cx.fillStyle;cx.lineWidth=p.sz;cx.lineCap='round';cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x-p.vx*.05,p.y-p.vy*.05);cx.stroke()}
+    else{cx.beginPath();cx.arc(p.x,p.y,p.sz,0,TAU);cx.fill()}}
   cx.restore();cx.globalAlpha=1}
 
 function rockOutline(k,ox,oy,R){// 3.6: traces a rock; smooth rocks curve through the midpoints of their corners
@@ -781,7 +849,7 @@ function update(dt){
   S.spawn-=dt;if(S.spawn<=0){spawnRock();S.spawn=Math.max(.45,1.5-S.score*.045)}
   S.rocks=S.rocks.filter(k=>S.t-k.born<k.life);
   for(const k of S.rocks){k.rot+=k.spin*dt;const age=S.t-k.born;if(age<k.warn||age>k.life-.3)continue;const p=pos(g,k.ring,k.a);if(Math.hypot(p[0]-m[0],p[1]-m[1])<g.mr+g.kr*.82){over(k);return}}
-  if(S.star){const p=pos(g,S.star.ring,S.star.a);if(Math.hypot(p[0]-m[0],p[1]-m[1])<g.mr+g.sr*.9){S.score++;scoreEl.textContent=S.score;if(isWow(S.score))startWow(S.score);burst(p[0],p[1],'#ffd166',16,g.u*.7);tone(880,.1,'sine',.1);setTimeout(()=>tone(1320,.14,'sine',.08),70);newStar()}}
+  if(S.star){const p=pos(g,S.star.ring,S.star.a);if(Math.hypot(p[0]-m[0],p[1]-m[1])<g.mr+g.sr*.9){S.score++;scoreEl.textContent=S.score;if(isWow(S.score))startWow(S.score);else wowCount(S.score);burst(p[0],p[1],'#ffd166',16,g.u*.7);tone(880,.1,'sine',.1);setTimeout(()=>tone(1320,.14,'sine',.08),70);newStar()}}
 }
 
 function stepParts(dt){for(const p of S.parts){p.age+=dt;if(p.linger){const k=Math.pow(.25,dt);p.vx=p.dx+(p.vx-p.dx)*k;p.vy=p.dy+(p.vy-p.dy)*k}else{p.vx*=.97;p.vy*=.97}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.linger&&p.pts)p.spin*=Math.pow(.6,dt);if(p.pts)p.rot+=p.spin*dt}if(S.mode==='over'&&S.backAt&&!S.cleared&&performance.now()>=S.backAt){S.cleared=1;const n0=performance.now();for(const p of S.parts)if(p.linger)p.gone=n0;tone(784,.1,'triangle',.07);setTimeout(()=>tone(1175,.16,'triangle',.06),90)}/* 3.10: all the crash debris vanishes as the little moon pops back */
@@ -1046,7 +1114,7 @@ cx.fillStyle=p.col;cx.beginPath();
 let last=0;
 function frame(now){requestAnimationFrame(frame);if(shotOpen){last=now;return}const dt=Math.min(.05,(now-(last||now))/1000);last=now;
   try{if(S.mode==='play')update(dt);else if(S.mode==='menu'){S.t+=dt;S.ang=norm(S.ang+.9*dt);S.rf+=((Math.sin(S.t*.7)>0?1:0)-S.rf)*Math.min(1,dt*6)}else S.t+=dt;
-  stepParts(dt);stepWow(dt);if(S.mode==='over'&&!S.cardUp&&S.showCard&&performance.now()>=S.cardAt)S.showCard();draw();if(tRun)tmEl.textContent=fmtT(elapsed())}catch(e){console.error(e)}}
+  stepParts(dt);stepWow(dt);if(S.mode==='over'&&!S.cardUp&&S.showCard&&performance.now()>=S.cardAt)S.showCard();draw();warmFact(performance.now());if(tRun)tmEl.textContent=fmtT(elapsed())}catch(e){console.error(e)}}
 
 function start(){tone(660,.08,'triangle',.08);reset()}
 function primary(){if(S.mode==='play')hop();else if(S.mode==='menu'||S.cardUp)start()}
@@ -1107,7 +1175,7 @@ shareBtn.addEventListener('click',async e=>{e.preventDefault();e.stopPropagation
   catch(err){if(!(err&&err.name==='AbortError'))shotMsg.textContent='Sharing is not available here. Use Save instead.'}
   finally{setTimeout(()=>{shareBusy=false},800)}});
 
-function boot(data){setTimeout(prepNextFact,1500);load();if(data&&data.best>S.best)S.best=data.best;bestEl.textContent=S.best;setSnd();size();placeFact();nextFact();requestAnimationFrame(frame)}
+function boot(data){load();if(data&&data.best>S.best)S.best=data.best;bestEl.textContent=S.best;setSnd();size();placeFact();nextFact();prepNextFact();(window.requestIdleCallback||setTimeout)(audioInit);requestAnimationFrame(frame)}
 window.claude?.hot?.snapshot?.(()=>({best:S.best}));
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
