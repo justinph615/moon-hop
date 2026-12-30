@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 5.4 -->
+<!-- Moon Hopper Version 5.5 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -492,7 +492,7 @@ let ac=null,nbuf=null,ACX=null;// 5.2: ACX is set while a sound is being recorde
 function audioInit(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(!nbuf){const n=Math.floor(ac.sampleRate*1.2);nbuf=ac.createBuffer(1,n,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}}catch(e){}return ac}
 function audio(){if(ACX)return ACX;if(S.muted)return null;try{audioInit();if(ac&&ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
 function tone(f,d,type,vol,slide){const a=audio();if(!a)return;try{const o=a.createOscillator(),g=a.createGain(),n=a.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f,n);if(slide)o.frequency.exponentialRampToValueAtTime(slide,n+d);g.gain.setValueAtTime(vol||.12,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(a.destination);o.start(n);o.stop(n+d)}catch(e){}}
-// 4.6: firework sounds: a rising whistle, a deep boom, and the crackle of sparks
+// 4.6: firework sounds: a rising whistle, a deep boom, and the crackle of sparks (5.5: the boom is no longer used)
 function fwWhistle(t,d){const a=audio();if(!a)return;try{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(700,t);o.frequency.exponentialRampToValueAtTime(2100,t+d);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.05);g.gain.setValueAtTime(.045,t+d*.8);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02);
   const s=a.createBufferSource(),f=a.createBiquadFilter(),h=a.createGain();s.buffer=nbuf;f.type='bandpass';f.Q.value=4;f.frequency.setValueAtTime(1500,t);f.frequency.exponentialRampToValueAtTime(4000,t+d);
@@ -512,6 +512,15 @@ function fwSizzle(t,dur,vol){const a=audio();if(!a)return;try{// a burning fuse:
 // 4.9: a sparkling firecracker string for when the words go: quick papery snaps tumbling over each other, with a fine glittery fizz on top
 function fwSparkle(t,dur,n,vol){const a=audio();if(!a)return;try{for(let i=0;i<n;i++){const t1=t+Math.pow(Math.random(),1.3)*dur,d=rnd(.004,.014),s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf;f.type='highpass';f.frequency.value=rnd(5500,9000);
   g.gain.setValueAtTime(vol*rnd(.4,1.2),t1);g.gain.exponentialRampToValueAtTime(.0003,t1+d);s.connect(f).connect(g).connect(a.destination);s.start(t1,rnd(0,1));s.stop(t1+d+.005)}}catch(e){}}
+// 5.5: the firework burst is crackly and sparkly, with no deep thump (the old bang's low drum tone is gone).
+// A quick bright snap, then a shower of crackles and a fine glittery fizz that fades as the sparks fall.
+function fwBurst(t,vol){const a=audio();if(!a)return;try{
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf;f.type='highpass';f.frequency.value=2600;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*.55,t+.002);g.gain.exponentialRampToValueAtTime(.0005,t+.07);s.connect(f).connect(g).connect(a.destination);s.start(t,rnd(0,1));s.stop(t+.09);
+  const z=a.createBufferSource(),zf=a.createBiquadFilter(),zg=a.createGain();z.buffer=nbuf;z.loop=true;zf.type='bandpass';zf.Q.value=.9;zf.frequency.setValueAtTime(8200,t);zf.frequency.exponentialRampToValueAtTime(5600,t+.8);
+  zg.gain.setValueAtTime(.0001,t);zg.gain.exponentialRampToValueAtTime(vol*.16,t+.03);for(let u=t+.05;u<t+.7;u+=.02)zg.gain.setValueAtTime(vol*.16*rnd(.3,1)*(1-(u-t)/.8),u);
+  zg.gain.exponentialRampToValueAtTime(.0003,t+.85);z.connect(zf).connect(zg).connect(a.destination);z.start(t,rnd(0,.5));z.stop(t+.88);
+  fwCrackle(t+.02,.6,18,vol*.42);fwSparkle(t+.01,.75,45,vol*.4)}catch(e){}}
 // 5.2: the firecracker string and the little crackles are recorded once, ahead of time, and then played back as one sound each.
 // Before, every burst built about 300 separate sound parts in the same instant, which made the phone hitch.
 const fwRec={};
@@ -519,10 +528,11 @@ function fwRecord(name,dur,fn){if(fwRec[name]||!ac||!window.OfflineAudioContext)
   try{const oc=new OfflineAudioContext(1,Math.ceil(ac.sampleRate*dur),ac.sampleRate);ACX=oc;fn(oc);ACX=null;
     oc.startRendering().then(b=>{fwRec[name]=b},()=>{fwRec[name]=0})}catch(e){ACX=null;fwRec[name]=0}}
 function fwPrep(){if(!ac||!nbuf)return;
-  for(let v=0;v<3;v++)fwRecord('fc'+v,1.05,()=>{const offs=[];for(let i=0;i<11;i++)offs.push(rnd(0,.24));fwFirecracker(.01,offs,.13)});
+  for(let v=0;v<3;v++)fwRecord('fc'+v,1.05,()=>{const offs=[];for(let i=0;i<11;i++)offs.push(rnd(0,.1));fwFirecracker(.01,offs,.13)});
   for(let v=0;v<3;v++)fwRecord('ck'+v,.2,()=>fwCrackle(.005,.12,3,1));
   fwRecord('ckEnd',.6,()=>fwCrackle(.005,.5,10,.05));
-  for(let v=0;v<2;v++)fwRecord('rk'+v,1.1,()=>{fwWhistle(.01,.45);fwBoom(.46,.13);fwCrackle(.5,.45,8,.05)})}// 5.3: a rocket going up and bursting, recorded once, played back as one sound
+  for(let v=0;v<2;v++)fwRecord('rk'+v,1.4,()=>{fwWhistle(.01,.45);fwBurst(.46,.13)});// 5.3: a rocket going up and bursting, recorded once, played back as one sound (5.5: crackly burst, no thump)
+  fwRecord('bst',1.0,()=>fwBurst(.005,.26))}// 5.5: the burst when the words first appear, recorded too
 function fwPlay(name,t,vol){const b=fwRec[name],a=audio();if(!a||!b||b===1)return false;try{const s=a.createBufferSource(),g=a.createGain();s.buffer=b;g.gain.value=vol;s.connect(g).connect(a.destination);s.start(t)}catch(e){return false}return true}
 function fwFirecracker(t,offs,vol){offs.forEach(o=>{fwPop(t+o,vol*rnd(.8,1.2));if(Math.random()<.6)fwPop(t+o+rnd(.03,.07),vol*rnd(.5,.8))});
   fwSparkle(t,.75,70,vol*.55);fwCrackle(t+.05,.7,16,vol*.7)}
@@ -815,10 +825,11 @@ function fxSpark(x,y,o){if(wowFx.length>700)wowFx.splice(0,wowFx.length-700);wow
 function fxBurst(x,y,n,sp,hues,o){for(let i=0;i<n;i++){const a=i/n*TAU+rnd(-.2,.2),v=sp*rnd(.45,1);fxSpark(x,y,Object.assign({vx:Math.cos(a)*v,vy:Math.sin(a)*v,h:hues[Math.floor(Math.random()*hues.length)]},typeof o==='function'?o():o))}}
 function startWow(n){if(!W)return;if(wow)popWow(0);const g=geo(),txt=wowTxt(n);
   const w={n0:n,end:n+6+Math.floor(Math.random()*5),n,txt,fs:wowFit(txt,g),age:0,out:-1,spr:new Map(),W,H,launch:.42};
-  wowPlace(w,g);w.dl=Math.min(.1,1.25/w.lets.length);w.lets.forEach((l,i)=>{l.at=w.launch+.14+i*w.dl});w.fuseEnd=w.lets[w.lets.length-1].at;
+  wowPlace(w,g);w.dl=Math.min(.17,1.9/w.lets.length);// 5.5: a little more time between letters, so they clearly light up one by one
+  w.lets.forEach((l,i)=>{l.at=w.launch+.14+i*w.dl});w.fuseEnd=w.lets[w.lets.length-1].at;
   w.rk=[0,.28,.58,.92,1.3].map((d,i)=>({t:w.launch+d,side:i%2?1:-1}));const s0=Math.random()<.5?1:-1;w.rk.forEach(k=>k.side*=s0);w.nextRk=w.fuseEnd+rnd(1.1,1.6);
   wow=w;
-  const a=audio();if(a){const t=a.currentTime+.02;fwWhistle(t,w.launch);fwBoom(t+w.launch,.26);fwSizzle(t+w.launch+.05,w.fuseEnd-w.launch+.1,.022);w.lets.forEach((l,i)=>{const v=.05+.02*(i%3);if(!fwPlay('ck'+(i%3),t+l.at,v))fwCrackle(t+l.at,.12,3,v)});if(!fwPlay('ckEnd',t+w.fuseEnd+.1,1))fwCrackle(t+w.fuseEnd+.1,.5,10,.05)}fwPrep()}// 4.8: the 4.6 whistle, bang and crackles, with the fuse fizzing as it runs
+  const a=audio();if(a){const t=a.currentTime+.02;fwWhistle(t,w.launch);if(!fwPlay('bst',t+w.launch,1))fwCrackle(t+w.launch,.5,12,.1);fwSizzle(t+w.launch+.05,w.fuseEnd-w.launch+.1,.022);w.lets.forEach((l,i)=>{const v=.05+.02*(i%3);if(!fwPlay('ck'+(i%3),t+l.at,v))fwCrackle(t+l.at,.12,3,v)});if(!fwPlay('ckEnd',t+w.fuseEnd+.1,1))fwCrackle(t+w.fuseEnd+.1,.5,10,.05)}fwPrep()}// 4.8: the 4.6 whistle, bang and crackles, with the fuse fizzing as it runs
 function wowCount(n){// the number keeps up with your stars while the words are showing
   // 5.4: no more firework and bang on each count. The old number flickers out with a few tiny sparkles, and the new one
   // twinkles in where it was. Silent (the star's own chime still plays).
@@ -836,8 +847,8 @@ function wowTwinkle(x,y,rot,fs,h,n){// 5.4: a few tiny twinkling sparkles around
 // then droop and trickle down the sky with fading, glittering trails and a little smoke. This replaces 4.9's melting lines.
 const GONE_DUR=.22;
 function popWow(delay){
-  const w=wow;if(!w||w.out>=0)return;w.out=w.age+delay;const offs=[];w.lets.forEach(l=>{l.pt=w.out;l.vd=rnd(0,.24);if(l.c!==' '&&w.out>l.at)offs.push(l.vd)});
-  const a=audio();if(a&&offs.length){const t=a.currentTime+Math.max(0,delay)+.01;if(!fwPlay('fc'+Math.floor(Math.random()*3),t,1))fwFirecracker(t,offs,.13)}
+  const w=wow;if(!w||w.out>=0)return;w.out=w.age+delay;const offs=[];w.lets.forEach(l=>{l.pt=w.out;l.vd=rnd(0,.025);if(l.c!==' '&&w.out>l.at)offs.push(l.vd)});
+  const a=audio();if(a&&offs.length){const t=a.currentTime+Math.max(0,delay)+.01;if(!fwPlay('fc'+Math.floor(Math.random()*3),t,1))fwFirecracker(t,offs,.13)}// 5.5: all the letters burst together (they used to be spread over a quarter second)
   if(delay<=0){wowDrop(w);if(wow===w)wow=null}}
 function wowDrop(w){// hand each letter on screen over to its firework burst, so a new milestone right after can't cut it short
   if(w.dropped)return;w.dropped=1;const g=geo(),fs=w.fs;
@@ -1015,7 +1026,7 @@ function burst(x,y,col,n,sp){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(.3,1)
 function hop(){if(S.mode!=='play')return;S.ring^=1;S.lastHop=S.t;tone(S.ring?520:390,.12,'triangle',.1,S.ring?700:300)}
 
 let gameNo=0;
-function over(hit){const myGame=gameNo;tAcc=performance.now()-tStart;tRun=false;tmEl.textContent=fmtT(tAcc);S.mode='over';S.trail=[];S.overAt=performance.now();S.waitMs=waitMs();S.tsp=tearSpeed();S.cardUp=false;S.cardAt=gameNo>=2?S.overAt+3000:S.overAt+26000;/* 4.2: from the second game on, Play again shows 3 s after the crash */S.tearDone=false;S.tearFrom=null;S.tearEnd=0;S.tearRun=0;S.evapAt=0;S.backAt=0;S.backPos=null;S.cleared=0;S.tearLook=0;S.tearXY=null;S.eyeA=null;S.eyeV=0;S.eyeT=0;S.shake=reduce?0:5;/* 5.4: a gentler shake (was 14) that settles faster */const g=geo(),m=pos(g,0,S.ang,g.r[0]+(g.r[1]-g.r[0])*S.rf);{const sp=S.star?pos(g,S.star.ring,S.star.a):null;S.tearL=!!sp&&sp[0]<g.cx;S.tearUp=!!sp&&sp[1]<g.cy-g.P*.14}/* 4.2: the tear comes from the eye on the star's side, and goes straight up when the star is above the eyes */if(hit){const p=pos(g,hit.ring,hit.a),x=(p[0]+m[0])/2,y=(p[1]+m[1])/2;S.rocks=S.rocks.filter(k=>k!==hit);shatter(x,y,g,hit.black);burst(x,y,'#f4eedc',18,g.u*.9);burst(x,y,'#ff5d73',10,g.u*.8)}tone(180,.45,'sawtooth',.12,60);
+function over(hit){const myGame=gameNo;tAcc=performance.now()-tStart;tRun=false;tmEl.textContent=fmtT(tAcc);S.mode='over';S.trail=[];S.overAt=performance.now();S.waitMs=waitMs();S.tsp=tearSpeed();S.cardUp=false;S.cardAt=gameNo>=2?S.overAt+3000:S.overAt+26000;/* 4.2: from the second game on, Play again shows 3 s after the crash */S.tearDone=false;S.tearFrom=null;S.tearEnd=0;S.tearRun=0;S.evapAt=0;S.backAt=0;S.backPos=null;S.cleared=0;S.tearLook=0;S.tearXY=null;S.eyeA=null;S.eyeV=0;S.eyeT=0;S.shake=reduce?0:2.5;/* 5.4: a gentler shake (was 14) that settles faster; 5.5: half again (was 5) and quicker still */const g=geo(),m=pos(g,0,S.ang,g.r[0]+(g.r[1]-g.r[0])*S.rf);{const sp=S.star?pos(g,S.star.ring,S.star.a):null;S.tearL=!!sp&&sp[0]<g.cx;S.tearUp=!!sp&&sp[1]<g.cy-g.P*.14}/* 4.2: the tear comes from the eye on the star's side, and goes straight up when the star is above the eyes */if(hit){const p=pos(g,hit.ring,hit.a),x=(p[0]+m[0])/2,y=(p[1]+m[1])/2;S.rocks=S.rocks.filter(k=>k!==hit);shatter(x,y,g,hit.black);burst(x,y,'#f4eedc',18,g.u*.9);burst(x,y,'#ff5d73',10,g.u*.8)}tone(180,.45,'sawtooth',.12,60);
   const nb=S.score>S.best;if(nb){S.best=S.score;save();bestEl.textContent=S.best}
   S.showCard=()=>{if(myGame!==gameNo||S.mode!=='over'||S.cardUp)return;S.cardUp=true;ct.textContent=S.score<=1?'Bonkers!':nb?'New best!':S.score>=20?'Out of this world!':S.score>=10?'Stellar!':S.score>=5?'Great hopping!':'Nice job!';cp.textContent=nb&&S.score>0?'Your moon set a new record.':'Your moon hit a rock. Best so far: '+S.best+'.';cs.hidden=false;cs.textContent='You scored '+S.score+(S.score===1?' star!':' stars!');go.textContent='Play again';ck.textContent='Tap, or press space, to try again.';card.classList.add('mini');card.hidden=false;ctm.hidden=false;ctm.textContent='Time: '+fmtT(tAcc);if(usedKeys)go.focus({preventScroll:true});prepNextFact()}}
 
@@ -1033,7 +1044,7 @@ function update(dt){
 }
 
 function stepParts(dt){for(const p of S.parts){p.age+=dt;if(p.linger){const k=Math.pow(.25,dt);p.vx=p.dx+(p.vx-p.dx)*k;p.vy=p.dy+(p.vy-p.dy)*k}else{p.vx*=.97;p.vy*=.97}p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.linger&&p.pts)p.spin*=Math.pow(.6,dt);if(p.pts)p.rot+=p.spin*dt}if(S.mode==='over'&&S.backAt&&!S.cleared&&performance.now()>=S.backAt){S.cleared=1;const n0=performance.now();for(const p of S.parts)if(p.linger)p.gone=n0;tone(784,.1,'triangle',.07);setTimeout(()=>tone(1175,.16,'triangle',.06),90)}/* 3.10: all the crash debris vanishes as the little moon pops back */
- S.parts=S.parts.filter(p=>p.age<p.life&&!(p.gone&&performance.now()-p.gone>260));S.shake*=Math.pow(.006,dt)}
+ S.parts=S.parts.filter(p=>p.age<p.life&&!(p.gone&&performance.now()-p.gone>260));S.shake*=Math.pow(.002,dt)}
 
 function starPath(x,y,r,rot){cx.beginPath();for(let i=0;i<10;i++){const a=rot+i*Math.PI/5-Math.PI/2,rr=i%2?r*.45:r;cx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}cx.closePath()}
 
