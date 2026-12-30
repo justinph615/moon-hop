@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 5.2 -->
+<!-- Moon Hopper Version 5.3 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -521,16 +521,20 @@ function fwRecord(name,dur,fn){if(fwRec[name]||!ac||!window.OfflineAudioContext)
 function fwPrep(){if(!ac||!nbuf)return;
   for(let v=0;v<3;v++)fwRecord('fc'+v,1.05,()=>{const offs=[];for(let i=0;i<11;i++)offs.push(rnd(0,.24));fwFirecracker(.01,offs,.13)});
   for(let v=0;v<3;v++)fwRecord('ck'+v,.2,()=>fwCrackle(.005,.12,3,1));
-  fwRecord('ckEnd',.6,()=>fwCrackle(.005,.5,10,.05))}
+  fwRecord('ckEnd',.6,()=>fwCrackle(.005,.5,10,.05));
+  for(let v=0;v<2;v++)fwRecord('rk'+v,1.2,()=>{fwWhistle(.01,.6);fwBoom(.61,.13);fwCrackle(.65,.45,8,.05)})}// 5.3: a rocket going up and bursting, recorded once, played back as one sound
 function fwPlay(name,t,vol){const b=fwRec[name],a=audio();if(!a||!b||b===1)return false;try{const s=a.createBufferSource(),g=a.createGain();s.buffer=b;g.gain.value=vol;s.connect(g).connect(a.destination);s.start(t)}catch(e){return false}return true}
 function fwFirecracker(t,offs,vol){offs.forEach(o=>{fwPop(t+o,vol*rnd(.8,1.2));if(Math.random()<.6)fwPop(t+o+rnd(.03,.07),vol*rnd(.5,.8))});
   fwSparkle(t,.75,70,vol*.55);fwCrackle(t+.05,.7,16,vol*.7)}
 // 5.2: pressing Play (or Play again) gives a slight, soft tap, lower and quieter than the 5.0 springy hop it replaces
+// 5.3: a tad friendlier: the soft note now lifts a little instead of dropping, with a faint sweet overtone and a gentler tick
 function startSnd(t){const a=ac;if(!a)return;try{
-  const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(170,t+.05);// a low, rounded knock
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.07,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+.07);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.08);
-  if(nbuf){const s=a.createBufferSource(),f=a.createBiquadFilter(),h=a.createGain();s.buffer=nbuf;f.type='lowpass';f.frequency.value=1500;// the soft tick of a fingertip
-    h.gain.setValueAtTime(.0001,t);h.gain.exponentialRampToValueAtTime(.04,t+.002);h.gain.exponentialRampToValueAtTime(.0005,t+.025);s.connect(f).connect(h).connect(a.destination);s.start(t,rnd(0,.5));s.stop(t+.03)}}catch(e){}}
+  const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(250,t);o.frequency.exponentialRampToValueAtTime(330,t+.06);// a low, round "bup" that lifts
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.056,t+.008);g.gain.exponentialRampToValueAtTime(.0005,t+.13);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.14);
+  const o2=a.createOscillator(),g2=a.createGain();o2.type='sine';o2.frequency.setValueAtTime(500,t);o2.frequency.exponentialRampToValueAtTime(660,t+.06);// a faint overtone an octave up
+  g2.gain.setValueAtTime(.0001,t);g2.gain.exponentialRampToValueAtTime(.014,t+.008);g2.gain.exponentialRampToValueAtTime(.0003,t+.09);o2.connect(g2).connect(a.destination);o2.start(t);o2.stop(t+.1);
+  if(nbuf){const s=a.createBufferSource(),f=a.createBiquadFilter(),h=a.createGain();s.buffer=nbuf;f.type='lowpass';f.frequency.value=1200;// the soft touch of a fingertip
+    h.gain.setValueAtTime(.0001,t);h.gain.exponentialRampToValueAtTime(.022,t+.002);h.gain.exponentialRampToValueAtTime(.0005,t+.02);s.connect(f).connect(h).connect(a.destination);s.start(t,rnd(0,.5));s.stop(t+.025)}}catch(e){}}
 // 5.0: phones let a page start its sound only on a finished tap (finger lifted), a click or a key, not the moment a finger touches.
 // So the sound is woken on those, and the start sound waits for it, instead of getting lost on the very first tap.
 function unlockAudio(){if(S.muted)return;const a=audioInit();if(!a||a.state==='running')return;try{const p=a.resume();if(p&&p.catch)p.catch(()=>{});const b=a.createBuffer(1,1,a.sampleRate),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}}
@@ -709,7 +713,7 @@ function pos(g,ring,a,rad){const r=rad??g.r[ring];return[g.cx+Math.cos(a)*r,g.cy
 function waitMs(){return 5000/Math.pow(2,Math.min(Math.max(gameNo-1,0),2))}
 // 4.1: the ending plays at normal speed after the first game, twice as fast after the second, four times as fast from the third on
 function tearSpeed(){return 1}/* 4.2: the tear and its flight to the star play at the same speed every game */
-function reset(){gameNo++;Object.assign(S,{mode:'play',t:0,ang:-Math.PI/2,ring:1,rf:1,speed:1.4,score:0,rocks:[],star:null,spawn:1.1,parts:[],trail:[],shake:0});newStar();nextFact();tStart=performance.now();tAcc=0;tRun=true;hidAt=0;scoreEl.textContent='0';card.hidden=true;wow=null;wowFx=[];wowGone=[];wowStar=[];wowSmoke=[]}
+function reset(){gameNo++;Object.assign(S,{mode:'play',t:0,ang:-Math.PI/2,ring:1,rf:1,speed:1.4,score:0,rocks:[],star:null,spawn:1.1,parts:[],trail:[],shake:0});newStar();nextFact();tStart=performance.now();tAcc=0;tRun=true;hidAt=0;scoreEl.textContent='0';card.hidden=true;wow=null;wowFx=[];wowGone=[];wowStar=[];wowSmoke=[];wowRk=[]}
 
 function newStar(){for(let i=0;i<20;i++){const ring=Math.random()<.5?0:1,a=norm(S.ang+rnd(1.6,4.6));if(S.rocks.some(k=>k.ring===ring&&adist(k.a,a)<.45))continue;S.star={ring,a,born:S.t};return}S.star={ring:S.ring^1,a:norm(S.ang+3),born:S.t}}
 
@@ -775,7 +779,8 @@ function greenCrater(X,Y,R,Lx,Ly,qx,qy,blk){const la=Math.atan2(Ly,Lx),fa=la+Mat
 // lines of liquid in each letter's own colors run down from where the letter was, with smoke trickling down after them.
 // 4.7: every 1000 up to a million (so 10,000, 100,000 and 1,000,000 are in), then every half million: 1.5 million, 2 million and on
 function isWow(n){return n===20||n===50||(n>=100&&n<=1000&&n%100===0)||(n>1000&&n<=1e6&&n%1000===0)||(n>1e6&&n%500000===0)}
-let wow=null,wowFx=[],wowGone=[],wowStar=[],wowSmoke=[];// wowFx: loose firework sparks, which keep falling after the words are gone; wowGone: letters flashing as they burst; 5.0: wowStar: the burst sparks trickling down with trails; wowSmoke: the smoke
+let wow=null,wowFx=[],wowGone=[],wowStar=[],wowSmoke=[],wowRk=[];// 5.3: wowRk: the fireworks shooting up beside the words
+// wowFx: loose firework sparks, which keep falling after the words are gone; wowGone: letters flashing as they burst; 5.0: wowStar: the burst sparks trickling down with trails; wowSmoke: the smoke
 const WOW_SCALE=.76;// 5.1: a tad smaller than the biggest size that fits (.86); 5.2: a little smaller again, and every effect with it
 // 5.1: everything the words do (rocket, fuse, letters, sparks, trails, glitter, smoke) stays inside the band between the two
 // dashed rings, so none of it covers the play: sparks fade out softly as they near either ring and are cut off at the ring.
@@ -811,12 +816,17 @@ function fxBurst(x,y,n,sp,hues,o){for(let i=0;i<n;i++){const a=i/n*TAU+rnd(-.2,.
 function startWow(n){if(!W)return;if(wow)popWow(0);const g=geo(),txt=wowTxt(n);
   const w={n0:n,end:n+6+Math.floor(Math.random()*5),n,txt,fs:wowFit(txt,g),age:0,out:-1,spr:new Map(),W,H,launch:.42};
   wowPlace(w,g);w.dl=Math.min(.1,1.25/w.lets.length);w.lets.forEach((l,i)=>{l.at=w.launch+.14+i*w.dl});w.fuseEnd=w.lets[w.lets.length-1].at;
+  w.rk=[0,.28,.58,.92,1.3].map((d,i)=>({t:w.launch+d,side:i%2?1:-1}));const s0=Math.random()<.5?1:-1;w.rk.forEach(k=>k.side*=s0);w.nextRk=w.fuseEnd+rnd(1.1,1.6);
   wow=w;
   const a=audio();if(a){const t=a.currentTime+.02;fwWhistle(t,w.launch);fwBoom(t+w.launch,.26);fwSizzle(t+w.launch+.05,w.fuseEnd-w.launch+.1,.022);w.lets.forEach((l,i)=>{const v=.05+.02*(i%3);if(!fwPlay('ck'+(i%3),t+l.at,v))fwCrackle(t+l.at,.12,3,v)});if(!fwPlay('ckEnd',t+w.fuseEnd+.1,1))fwCrackle(t+w.fuseEnd+.1,.5,10,.05)}fwPrep()}// 4.8: the 4.6 whistle, bang and crackles, with the fuse fizzing as it runs
 function wowCount(n){// the number keeps up with your stars while the words are showing
-  const w=wow;if(!w||w.out>=0||n===w.n)return;const g=geo();w.n=n;w.txt=wowTxt(n);wowPlace(w,g);
-  let sx=0,sy=0,k=0;w.lets.forEach(l=>{if(/[0-9]/.test(l.c)){l.bump=0;const p=wowAt(w,g,l.ta);sx+=p[0];sy+=p[1];k++}});
-  if(k)fxBurst(sx/k,sy/k,14,w.fs*1.6,[45,55,190,320],()=>({life:rnd(.45,.8),sz:Math.max(1,w.fs*.045),drag:.12,grav:w.fs*.9}));
+  // 5.3: each new star makes the number on screen burst like a little firework, and the new number pops in where it was
+  const w=wow;if(!w||w.out>=0||n===w.n)return;const g=geo(),r=w.rb+w.capH/2;
+  w.lets.forEach((l,i)=>{if(!/[0-9,]/.test(l.c)||w.age<=l.at)return;const s=wowSprite(w,i);
+    wowGone.push({s,capH:w.capH,fs:w.fs,x:g.cx+Math.cos(l.a)*r,y:g.cy+Math.sin(l.a)*r,rot:l.a+Math.PI/2,d:0,age:0,ph:rnd(0,TAU),popped:0,small:1})});
+  w.n=n;w.txt=wowTxt(n);wowPlace(w,g);
+  w.lets.forEach(l=>{if(/[0-9,]/.test(l.c)){l.at=w.age+.12;l.bump=-1;l.quiet=1}});
+  const a=audio();if(a)fwPlay('ck'+Math.floor(Math.random()*3),a.currentTime+.01,.08);
   if(n>=w.end)popWow(.4)}
 // 4.9: when the words go, the letters go one after another within about a quarter second, to a firecracker string of snaps.
 // 5.0: each letter now flashes and bursts like a real firework shell: sparks in its colors fly out, slow down in the air,
@@ -842,13 +852,13 @@ function letterPts(s){// spots inside the letter's shape, with their colors, for
   for(let y=0;y<H0;y++)for(let x=0;x<W0;x++){const j=(y*W0+x)*4;if(d[j+3]>200){const r=d[j],gg=d[j+1],b=d[j+2];if(Math.max(r,gg,b)-Math.min(r,gg,b)>70&&Math.max(r,gg,b)>120)pts.push([(x+.5)/k,(y+.5)/k,r,gg,b])}}
   return s.pts=pts}
 function wowBurst(f){// one letter bursting: sparks start from spots inside the letter, so its shape shows for a moment as it blows apart
-  const s=f.s,fs=f.fs,P=letterPts(s),cr=Math.cos(f.rot),sr=Math.sin(f.rot),n=Math.max(16,Math.min(28,Math.round(s.w/fs*28)));// 5.2: fewer sparks per letter (was 24 to 42)
+  const s=f.s,fs=f.fs,P=letterPts(s),cr=Math.cos(f.rot),sr=Math.sin(f.rot),n=f.small?Math.max(12,Math.min(18,Math.round(s.w/fs*18))):Math.max(16,Math.min(28,Math.round(s.w/fs*28)));// 5.3: a number bursting on a new star uses about half// 5.2: fewer sparks per letter (was 24 to 42)
   for(let i=0;i<n;i++){const p=P.length?P[Math.floor(Math.random()*P.length)]:[s.ox,s.oy-f.capH/2,255,220,150],lx=p[0]-s.ox,ly=p[1]-s.oy+f.capH/2;
-    const a=i/n*TAU+rnd(-.3,.3),v=fs*rnd(1.35,2.8)*(Math.random()<.25?rnd(.35,.6):1);// 5.1: a smaller burst that fits the band; 5.2: a little smaller again
+    const a=i/n*TAU+rnd(-.3,.3),v=fs*rnd(1.35,2.8)*(f.small?.9:1)*(Math.random()<.25?rnd(.35,.6):1);// 5.1: a smaller burst that fits the band; 5.2: a little smaller again
     if(wowStar.length>520)wowStar.shift();
     wowStar.push({x:f.x+lx*cr-ly*sr,y:f.y+lx*sr+ly*cr,vx:Math.cos(a)*v,vy:Math.sin(a)*v-fs*.2,col:[p[2],p[3],p[4]],age:-rnd(0,.04),life:rnd(2.1,3.2),tr:[],tt:0,sz:Math.max(1,fs*rnd(.04,.06)),ph:rnd(0,TAU),gl:Math.random()<.45,gs:0,fs})}
-  fxSpark(f.x,f.y,{life:.2,h:s.h2,sz:fs*.55,drag:1,flash:1});// the bright flash of the shell
-  for(let i=0;i<5;i++)wowSmoke.push({x:f.x+rnd(-.35,.35)*fs,y:f.y+rnd(-.3,.3)*fs,vx:rnd(-.25,.25)*fs,vy:fs*rnd(.05,.18),age:0,life:rnd(2.2,3),r0:fs*rnd(.15,.22),r1:fs*rnd(.5,.7),a0:.17})}// a little cloud of smoke left in the sky where it burst
+  fxSpark(f.x,f.y,{life:.2,h:s.h2,sz:fs*(f.small?.42:.55),drag:1,flash:1});// the bright flash of the shell
+  for(let i=0;i<(f.small?2:5);i++)wowSmoke.push({x:f.x+rnd(-.35,.35)*fs,y:f.y+rnd(-.3,.3)*fs,vx:rnd(-.25,.25)*fs,vy:fs*rnd(.05,.18),age:0,life:rnd(2.2,3),r0:fs*rnd(.15,.22),r1:fs*rnd(.5,.7),a0:.17})}// a little cloud of smoke left in the sky where it burst
 let smokeImg=null;function smokeSprite(){if(smokeImg)return smokeImg;const c=document.createElement('canvas');c.width=c.height=64;const o=c.getContext('2d'),gr=o.createRadialGradient(32,32,0,32,32,32);
   gr.addColorStop(0,'rgba(215,215,228,1)');gr.addColorStop(.45,'rgba(185,185,200,.55)');gr.addColorStop(1,'rgba(160,160,180,0)');o.fillStyle=gr;o.fillRect(0,0,64,64);return smokeImg=c}
 function prune(a,keep){let j=0;for(let i=0;i<a.length;i++)if(keep(a[i]))a[j++]=a[i];a.length=j}// 5.2: drops finished sparks without making a new list each frame
@@ -857,12 +867,21 @@ function stepWow(dt){
   prune(wowFx,p=>p.age<p.life);
   for(const f of wowGone){f.age+=dt;if(f.age>=f.d&&!f.popped){f.popped=1;wowBurst(f)}}
   prune(wowGone,f=>f.age-f.d<GONE_DUR);
-  for(const p of wowStar){p.age+=dt;if(p.age<0)continue;const fs=p.fs,k=Math.exp(-2.4*dt);// air slows the sparks fast, then they sink at a slow, steady speed
+  const G=geo(),L=wowLines(G);
+  for(const k of wowRk){k.t+=dt;const p=rkPos(k,G),fs=k.fs;
+    if(k.t<k.dur){if(Math.random()<.85)fxSpark(p[0],p[1],{vx:rnd(-.3,.3)*fs,vy:rnd(.3,.9)*fs,life:rnd(.25,.5),h:rnd(35,50),sz:Math.max(1,fs*.035),drag:.2,grav:fs*.8})}
+    else{const h=k.h,sp=fs*1.9;fxBurst(p[0],p[1],34,sp,[h,h+25,h-25,h,50],()=>({life:rnd(1,1.5),sz:Math.max(1.3,fs*.065),drag:.1,grav:fs*.8,tw:1,streak:1}));fxSpark(p[0],p[1],{life:.22,h,sz:fs*.7,drag:1,flash:1});k.done=1}}
+  prune(wowRk,k=>!k.done);
+  for(const p of wowStar){p.age+=dt;if(p.age<0||p.land!=null)continue;const fs=p.fs,k=Math.exp(-2.4*dt);// air slows the sparks fast, then they sink at a slow, steady speed
     p.vx*=k;p.vy=p.vy*k+fs*.8*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
     p.tt+=dt;if(p.tt>=.05){p.tt=0;p.tr.push(p.x,p.y);if(p.tr.length>24)p.tr.splice(0,2)}// the trail: where it was over the last 0.6 s (5.2: fewer points)
     const u=p.age/p.life;
     if(p.gl&&u>.3&&u<.92){p.gs+=dt*4;while(p.gs>=1){p.gs--;fxSpark(p.x+rnd(-.05,.05)*fs,p.y,{vx:rnd(-.08,.08)*fs,vy:rnd(0,.15)*fs,life:rnd(.25,.6),h:rnd(38,55),sz:Math.max(.6,fs*.022),drag:.3,grav:fs*.25,tw:1})}}// glitter dropping off the trail
-    if(p.age<.45&&Math.random()<dt*1.4){if(wowSmoke.length>240)wowSmoke.shift();wowSmoke.push({x:p.x,y:p.y,vx:p.vx*.05,vy:fs*rnd(.06,.14),age:0,life:rnd(1.4,2.2),r0:fs*.06,r1:fs*rnd(.22,.32),a0:.08})}}// a faint smoke trail behind the fast sparks
+    if(p.age<.45&&Math.random()<dt*1.4){if(wowSmoke.length>240)wowSmoke.shift();wowSmoke.push({x:p.x,y:p.y,vx:p.vx*.05,vy:fs*rnd(.06,.14),age:0,life:rnd(1.4,2.2),r0:fs*.06,r1:fs*rnd(.22,.32),a0:.08})}// a faint smoke trail behind the fast sparks
+    // 5.3: a spark that trickles down onto the dashed ring below it comes to rest on the line and glows there for about a second
+    if(p.age>.3){const dx=p.x-G.cx,dy=p.y-G.cy,d=Math.hypot(dx,dy),ri=L.i+p.sz*.35,ro=L.o-p.sz*.35;
+      if(d<=ri||(dy>0&&d>=ro)){const al=starAl(p,u);if(al<.12){p.life=p.age;continue}
+        const R=d<=ri?ri:ro;p.land=p.age;p.la=Math.atan2(dy,dx);p.lr=R;p.lal=Math.min(1,al*1.25);p.x=G.cx+Math.cos(p.la)*R;p.y=G.cy+Math.sin(p.la)*R;p.life=p.age+rnd(.95,1.35)}}}
   prune(wowStar,p=>p.age<p.life);
   for(const m of wowSmoke){m.age+=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;m.vx*=Math.pow(.6,dt);m.vy*=Math.pow(.75,dt)}
   prune(wowSmoke,m=>m.age<m.life);
@@ -875,38 +894,70 @@ function stepWow(dt){
   if(A0<w.launch&&A>=w.launch){const p=wowAt(w,g,w.lets[0].a);fxBurst(p[0],p[1],56,fs*2.6,all,()=>({life:rnd(.9,1.6),sz:Math.max(1.4,fs*.065),drag:.1,grav:fs*.9,tw:1,streak:1}))}
   // the fuse runs along the words from left to right, lighting each letter with a small burst
   if(A>=w.launch&&A<w.fuseEnd+.1){const p=wowAt(w,g,wowFuse(w,A),-w.capH*.05);for(let j=0;j<2;j++)fxSpark(p[0],p[1],{vx:rnd(-1,1)*fs*.9,vy:rnd(-1,.5)*fs*.9,life:rnd(.2,.45),h:rnd(35,60),sz:Math.max(1,fs*.035),drag:.15,grav:fs*1.4})}
+  // 5.3: fireworks shoot up the band on both sides as the words appear, and now and then while they stay
+  for(const k of w.rk)if(A0<k.t&&A>=k.t)rkLaunch(w,g,k.side);
+  if(w.out<0&&S.mode==='play'&&A>=w.nextRk){rkLaunch(w,g,Math.random()<.5?1:-1);w.nextRk=A+rnd(1.4,2.2)}
   w.lets.forEach((l,i)=>{l.a+=(l.ta-l.a)*Math.min(1,dt*10);if(l.bump>=0){l.bump+=dt;if(l.bump>.35)l.bump=-1}
-    if(A0<l.at&&A>=l.at){const p=wowAt(w,g,l.a),s=wowSprite(w,i);if(l.c!==' ')letterPts(s);fxBurst(p[0],p[1],12,fs*1.7,[s.h2,s.h2+20,50],()=>({life:rnd(.4,.75),sz:Math.max(1,fs*.045),drag:.12,grav:fs*.9,tw:1}))}});
+    if(A0<l.at&&A>=l.at&&!l.quiet){const p=wowAt(w,g,l.a),s=wowSprite(w,i);if(l.c!==' ')letterPts(s);fxBurst(p[0],p[1],12,fs*1.7,[s.h2,s.h2+20,50],()=>({life:rnd(.4,.75),sz:Math.max(1,fs*.045),drag:.12,grav:fs*.9,tw:1}))}});
   if(w.out>=0&&A>=w.out){wowDrop(w);wow=null}}
 function wowRocket(w,g,u){// 5.1: the rocket rides along the middle of the band from the top to the first letter, so it stays between the rings
   const a=-Math.PI/2+(w.lets[0].a+Math.PI/2)*(1-Math.pow(1-u,1.6)),r=w.rm;return[g.cx+Math.cos(a)*r,g.cy+Math.sin(a)*r]}
+// 5.3: a rocket starts low on one side of the band and sweeps up along it (between the rings), slowing as it climbs, and
+// bursts beside the end of the words. Its whistle and bang are one recorded sound.
+const RK_DUR=.6;
+function rkLaunch(w,g,side){const L=w.lets,cap=side<0?L[0].ta+TAU-.12:Math.PI-(L[L.length-1].ta+.12),a0=rnd(.6,.78)*Math.PI,a1=Math.max(a0+.22*Math.PI,Math.min(rnd(.98,1.14)*Math.PI,cap));
+  const m=x=>side<0?x:Math.PI-x;if(wowRk.length>8)return;
+  wowRk.push({a0:m(a0),a1:m(a1),r:w.rm+rnd(-.12,.12)*w.capH,t:0,dur:RK_DUR,h:CR_HUES[Math.floor(Math.random()*CR_HUES.length)],fs:w.fs});
+  const a=audio();if(a&&!fwPlay('rk'+Math.floor(Math.random()*2),a.currentTime+.01,.4))fwWhistle(a.currentTime+.01,RK_DUR)}
+function rkPos(k,g){const u=Math.min(1,k.t/k.dur),e=1-(1-u)*(1-u),a=k.a0+(k.a1-k.a0)*e;return[g.cx+Math.cos(a)*k.r,g.cy+Math.sin(a)*k.r]}
+function wowLines(g){const lw=Math.max(2,g.u*.012);return{i:g.r[0]+lw/2,o:g.r[1]-lw/2,lw}}// the outer edges of the two dashed lines, facing the band
+function starAl(p,u){let al=u<.55?1:Math.max(0,1-Math.pow((u-.55)/.45,1.3));return al}
 function wowFuse(w,A){const L=w.lets,u=(A-w.launch)/Math.max(.01,w.fuseEnd-w.launch),a0=L[0].a-.06,a1=L[L.length-1].a;return a0+(a1-a0)*Math.min(1,Math.max(0,u))}
 // 5.2: no more ring-shaped cut-out around every spark. Each spark, trail and puff now fades out by its own distance from the
 // rings (counting its size), so nothing reaches past them, and only the few big soft things (smoke and flashes) are still cut
 // at the rings. Fewer sparks, one trail line each, and the tiny sparkles drawn in a handful of batches by color: about a
 // quarter of the drawing work of 5.1 at the peak of a burst.
 function bandR(B,g,x,y,rad){const d=Math.hypot(x-g.cx,y-g.cy);return Math.max(0,Math.min(1,(d-rad-B.i)/B.fz,(B.o-d-rad)/B.fz))}
-const flashImg=new Map(),sparkBk=new Map();
+const flashImg=new Map(),sparkBk=new Map(),landBk=new Map(),trBk=new Map(),dotBk=new Map(),glBk=new Map();
 function flashSprite(h){h=Math.round(h/10)*10;let c=flashImg.get(h);if(c)return c;c=document.createElement('canvas');c.width=c.height=64;const o=c.getContext('2d'),gr=o.createRadialGradient(32,32,0,32,32,32);
   gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.3,'hsla('+h+',100%,75%,.6)');gr.addColorStop(1,'hsla('+h+',100%,60%,0)');o.fillStyle=gr;o.fillRect(0,0,64,64);flashImg.set(h,c);return c}
 function drawWow(){
-  if(!wow&&!wowFx.length&&!wowGone.length&&!wowStar.length&&!wowSmoke.length)return;const g=geo(),B=wowBand(g);
+  if(!wow&&!wowFx.length&&!wowGone.length&&!wowStar.length&&!wowSmoke.length&&!wowRk.length)return;const g=geo(),B=wowBand(g);
   let flashes=0;for(const p of wowFx)if(p.flash){flashes=1;break}
   if(wowSmoke.length||flashes){cx.save();cx.beginPath();cx.arc(g.cx,g.cy,B.o,0,TAU);cx.arc(g.cx,g.cy,B.i,0,TAU);cx.clip('evenodd');// the smoke and the shell flashes are the only things still cut at the rings
     if(wowSmoke.length){const img=smokeSprite();for(const m of wowSmoke){const u=m.age/m.life,r=m.r0+(m.r1-m.r0)*Math.sqrt(u),al=m.a0*(u<.15?u/.15:1-(u-.15)/.85)*bandA(B,g,m.x,m.y);if(al<=.005)continue;cx.globalAlpha=al;cx.drawImage(img,m.x-r,m.y-r,r*2,r*2)}}
     if(flashes){cx.globalCompositeOperation='lighter';for(const p of wowFx){if(!p.flash)continue;const f=1-p.age/p.life,r=p.sz*(.6+.6*(1-f));cx.globalAlpha=Math.min(1,f*f);cx.drawImage(flashSprite(p.h),p.x-r,p.y-r,r*2,r*2)}}
     cx.restore();cx.globalAlpha=1}
-  if(wowStar.length){cx.globalCompositeOperation='lighter';cx.lineCap='round';cx.lineJoin='round';
-    for(const p of wowStar){if(p.age<0)continue;const u=p.age/p.life;let al=u<.55?1:Math.max(0,1-Math.pow((u-.55)/.45,1.3));
+  // 5.3: the trickling sparks are now drawn in batches too: sparks that share (nearly) the same color and brightness go into one
+  // trail line, one set of dots and one set of glows, so a burst costs a few dozen drawing steps instead of over a thousand.
+  if(wowStar.length){cx.globalCompositeOperation='lighter';cx.lineCap='round';cx.lineJoin='round';for(const M of [landBk,trBk,dotBk,glBk])M.forEach(v=>v.length=0);
+    const put=(M,r,g2,b,al,n,e)=>{const key=((r>>5)<<9)|((g2>>5)<<6)|((b>>5)<<3)|Math.min(n,Math.ceil(al*n));let bk=M.get(key);if(!bk){bk=[];M.set(key,bk)}bk.push(e)};
+    for(const p of wowStar){if(p.age<0)continue;
+      if(p.land!=null){const t=p.age-p.land,D=p.life-p.land;// 5.3: resting on the dashed line: a short glowing streak that spreads a little along it, then fades
+        let al=p.lal*(t<D*.5?1:Math.max(0,1-Math.pow((t-D*.5)/(D*.5),1.4)));if(al<=.02)continue;const hot=Math.max(0,1-t/.15);
+        let [r,g2,b]=p.col;const wm=.25+.6*hot;r=r+(255-r)*wm;g2=g2+(255-g2)*wm;b=b+(255-b)*wm;put(landBk,r,g2,b,al,5,p);
+        if(t<.25&&p.tr.length>1)put(trBk,r,g2,b,al*(1-t/.25),5,[p,0]);// its trail fades away as it lands
+        continue}
+      const u=p.age/p.life;let al=starAl(p,u);
       if(u>.4)al*=Math.sin(p.age*41+p.ph)>-.35?1:.3;// twinkling as it burns out
-      const hot=Math.max(0,1-p.age/.2),glow=u<.25;al*=bandR(B,g,p.x,p.y,p.sz*(glow?3.2:1.6));
+      const hot=Math.max(0,1-p.age/.2),glow=u<.25;
+      {const d=Math.hypot(p.x-g.cx,p.y-g.cy),rad=p.sz*(glow?3.2:1.6),fo=p.y<g.cy?Math.max(0,Math.min(1,(B.o-d-rad)/B.fz)):1,fi=Math.max(0,Math.min(1,(d-rad-B.i)/B.fz)),w=Math.max(0,Math.min(1,1-(p.age-.2)/.15));
+        al*=fo*(1-(1-fi)*w)}// 5.3: near the ring above, sparks still fade out; the ring below is where they come to rest
       if(al<=.01)continue;
       const gold=Math.max(0,(u-.3)/.7)*.65;let [r,g2,b]=p.col;// white-hot at first, the letter's color, then warmer and dimmer
-      r=r+(255-r)*hot;g2=g2+(255-g2)*hot;b=b+(255-b)*hot;r=r+(255-r)*gold;g2=g2+(196-g2)*gold;b=b+(100-b)*gold;const col='rgb('+(r|0)+','+(g2|0)+','+(b|0)+')',T=p.tr;
+      r=r+(255-r)*hot;g2=g2+(255-g2)*hot;b=b+(255-b)*hot;r=r+(255-r)*gold;g2=g2+(196-g2)*gold;b=b+(100-b)*gold;const T=p.tr;
       let k=T.length-2;while(k>=0&&bandR(B,g,T[k],T[k+1],p.sz)>0)k-=2;k+=2;// the trail stops where it would leave the band
-      if(k<T.length){cx.globalAlpha=.34*al;cx.strokeStyle=col;cx.lineWidth=p.sz*.8;cx.beginPath();cx.moveTo(T[k],T[k+1]);for(let j=k+2;j<T.length;j+=2)cx.lineTo(T[j],T[j+1]);cx.lineTo(p.x,p.y);cx.stroke()}// the trail: one soft line
-      cx.globalAlpha=al;cx.fillStyle=col;cx.beginPath();cx.arc(p.x,p.y,p.sz*(1+.6*hot),0,TAU);cx.fill();
-      if(glow){cx.globalAlpha=.22*al*(1-u/.25);cx.beginPath();cx.arc(p.x,p.y,p.sz*3.2,0,TAU);cx.fill()}}// a soft glow while it's bright
+      if(k<T.length)put(trBk,r,g2,b,al,5,[p,k]);
+      put(dotBk,r,g2,b,al,5,[p,p.sz*(1+.6*hot)]);
+      if(glow){const ga=al*(1-u/.25)*bandR(B,g,p.x,p.y,p.sz*3.2);if(ga>.02)put(glBk,r,g2,b,ga,4,p)}}// a soft glow while it's bright
+    const colOf=key=>'rgb('+((key>>9&7)*32+16)+','+((key>>6&7)*32+16)+','+((key>>3&7)*32+16)+')',lvl=(key,n)=>(key&7)/n;// the key holds the color (8 steps each of red, green, blue) and the brightness step
+    trBk.forEach((bk,key)=>{if(!bk.length)return;cx.globalAlpha=.34*lvl(key,5);cx.strokeStyle=colOf(key);cx.lineWidth=bk[0][0].sz*.8;cx.beginPath();// the trails: soft lines
+      for(const [p,k] of bk){const T=p.tr;cx.moveTo(T[k],T[k+1]);for(let j=k+2;j<T.length;j+=2)cx.lineTo(T[j],T[j+1]);cx.lineTo(p.x,p.y)}cx.stroke()});
+    glBk.forEach((bk,key)=>{if(!bk.length)return;cx.globalAlpha=.22*lvl(key,4);cx.fillStyle=colOf(key);cx.beginPath();for(const p of bk){const r=p.sz*3.2;cx.moveTo(p.x+r,p.y);cx.arc(p.x,p.y,r,0,TAU)}cx.fill()});
+    dotBk.forEach((bk,key)=>{if(!bk.length)return;cx.globalAlpha=lvl(key,5);cx.fillStyle=colOf(key);cx.beginPath();for(const [p,r] of bk){cx.moveTo(p.x+r,p.y);cx.arc(p.x,p.y,r,0,TAU)}cx.fill()});
+    landBk.forEach((bk,key)=>{if(!bk.length)return;const col=colOf(key),al=lvl(key,5);cx.strokeStyle=col;
+      for(let pass=0;pass<2;pass++){cx.globalAlpha=al*(pass?1:.28);cx.beginPath();for(const p of bk){const t=p.age-p.land,hl=(p.sz*(1.3+1.6*Math.min(1,t/.6))+(pass?0:p.sz*.8))/p.lr;
+        cx.moveTo(g.cx+Math.cos(p.la-hl)*p.lr,g.cy+Math.sin(p.la-hl)*p.lr);cx.arc(g.cx,g.cy,p.lr,p.la-hl,p.la+hl)}cx.lineWidth=bk[0].sz*(pass?1.1:2.8);cx.stroke()}});// one soft wide pass and one bright core pass per color
     cx.globalCompositeOperation='source-over';cx.globalAlpha=1}
   for(const f of wowGone){const k=(f.age-f.d)/GONE_DUR,s=f.s;if(k>=1)continue;let al=1,sc=1;
     if(k>0){al=Math.max(0,1-Math.pow(k,1.2));sc=1+.25*k}// 5.0: a quick bright flash, swelling as it blows apart
@@ -925,12 +976,14 @@ function drawWow(){
     if(A<w.launch){const p=wowRocket(w,g,A/w.launch);cx.globalAlpha=1;cx.fillStyle='#fff6d0';cx.beginPath();cx.arc(p[0],p[1],Math.max(2,fs*.11),0,TAU);cx.fill();cx.globalAlpha=.35;cx.beginPath();cx.arc(p[0],p[1],Math.max(4,fs*.3),0,TAU);cx.fill()}
     if(A>=w.launch&&A<w.fuseEnd+.1){const p=wowAt(w,g,wowFuse(w,A),-w.capH*.05),fl=.7+.3*Math.sin(A*60);cx.globalAlpha=fl;cx.fillStyle='#ffffff';cx.beginPath();cx.arc(p[0],p[1],Math.max(1.5,fs*.09),0,TAU);cx.fill();cx.globalAlpha=.3*fl;cx.fillStyle='#ffd27a';cx.beginPath();cx.arc(p[0],p[1],Math.max(4,fs*.3),0,TAU);cx.fill()}}
   cx.globalCompositeOperation='lighter';
+  for(const k of wowRk){const p=rkPos(k,g),fs=k.fs;cx.globalAlpha=.4;cx.fillStyle='#ff9a3c';cx.beginPath();cx.arc(p[0],p[1],Math.max(3,fs*.2),0,TAU);cx.fill();cx.globalAlpha=1;cx.fillStyle='#fff6d0';cx.beginPath();cx.arc(p[0],p[1],Math.max(1.6,fs*.08),0,TAU);cx.fill()}// 5.3: the rockets going up
   sparkBk.forEach(v=>v.length=0);
   for(const p of wowFx){if(p.flash)continue;const f=1-p.age/p.life,sl=p.streak?Math.hypot(p.vx,p.vy)*.05:0;let al=f*f*(p.tw?(.55+.45*Math.sin(p.age*30+p.ph)):1)*bandR(B,g,p.x,p.y,p.sz+sl);if(al<=.01)continue;
     const fill='hsl('+(Math.round(p.h/15)*15)+',100%,'+(p.age<.12?85:66)+'%)';
-    if(p.streak){cx.globalAlpha=Math.min(1,al);cx.strokeStyle=fill;cx.lineWidth=p.sz;cx.lineCap='round';cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x-p.vx*.05,p.y-p.vy*.05);cx.stroke();continue}
-    const key=fill+'|'+Math.min(4,Math.ceil(al*4));let bk=sparkBk.get(key);if(!bk){bk=[];sparkBk.set(key,bk)}bk.push(p)}// 5.2: small sparks are drawn in batches that share a color and brightness
-  sparkBk.forEach((bk,key)=>{if(!bk.length)return;const q=key.split('|');cx.globalAlpha=(+q[1])/4;cx.fillStyle=q[0];cx.beginPath();for(const p of bk){cx.moveTo(p.x+p.sz,p.y);cx.arc(p.x,p.y,p.sz,0,TAU)}cx.fill()});
+    const key=(p.streak?'S':'')+fill+'|'+Math.min(4,Math.ceil(al*4));let bk=sparkBk.get(key);if(!bk){bk=[];sparkBk.set(key,bk)}bk.push(p)}// 5.2: small sparks are drawn in batches that share a color and brightness (5.3: the long streaking sparks too)
+  sparkBk.forEach((bk,key)=>{if(!bk.length)return;const q=key.split('|');cx.globalAlpha=(+q[1])/4;
+    if(q[0][0]==='S'){cx.strokeStyle=q[0].slice(1);cx.lineWidth=bk[0].sz;cx.lineCap='round';cx.beginPath();for(const p of bk){cx.moveTo(p.x,p.y);cx.lineTo(p.x-p.vx*.05,p.y-p.vy*.05)}cx.stroke();return}
+    cx.fillStyle=q[0];cx.beginPath();for(const p of bk){cx.moveTo(p.x+p.sz,p.y);cx.arc(p.x,p.y,p.sz,0,TAU)}cx.fill()});
   cx.globalCompositeOperation='source-over';cx.globalAlpha=1}
 
 function rockOutline(k,ox,oy,R){// 3.6: traces a rock; smooth rocks curve through the midpoints of their corners
