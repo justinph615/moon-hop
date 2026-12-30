@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 4.8 -->
+<!-- Moon Hopper Version 4.9 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -509,6 +509,11 @@ function fwSizzle(t,dur,vol){const a=audio();if(!a)return;try{// a burning fuse:
   const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf;s.loop=true;f.type='bandpass';f.Q.value=1.4;f.frequency.value=5200;
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.04);for(let u=t+.06;u<t+dur-.04;u+=.025)g.gain.setValueAtTime(vol*rnd(.35,1),u);
   g.gain.setValueAtTime(vol*.7,Math.max(t+.05,t+dur-.04));g.gain.exponentialRampToValueAtTime(.0003,t+dur);s.connect(f).connect(g).connect(a.destination);s.start(t,rnd(0,.5));s.stop(t+dur+.02)}catch(e){}}
+// 4.9: a sparkling firecracker string for when the words go: quick papery snaps tumbling over each other, with a fine glittery fizz on top
+function fwSparkle(t,dur,n,vol){const a=audio();if(!a)return;try{for(let i=0;i<n;i++){const t1=t+Math.pow(Math.random(),1.3)*dur,d=rnd(.004,.014),s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf;f.type='highpass';f.frequency.value=rnd(5500,9000);
+  g.gain.setValueAtTime(vol*rnd(.4,1.2),t1);g.gain.exponentialRampToValueAtTime(.0003,t1+d);s.connect(f).connect(g).connect(a.destination);s.start(t1,rnd(0,1));s.stop(t1+d+.005)}}catch(e){}}
+function fwFirecracker(t,offs,vol){offs.forEach(o=>{fwPop(t+o,vol*rnd(.8,1.2));if(Math.random()<.6)fwPop(t+o+rnd(.03,.07),vol*rnd(.5,.8))});
+  fwSparkle(t,.75,70,vol*.55);fwCrackle(t+.05,.7,16,vol*.7)}
 function fwPop(t,vol){const a=audio();if(!a)return;try{// one letter popping: a short, papery snap like a little firecracker
   const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf;f.type='bandpass';f.Q.value=1.1;f.frequency.value=rnd(900,1900);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.003);g.gain.exponentialRampToValueAtTime(.0005,t+rnd(.05,.08));s.connect(f).connect(g).connect(a.destination);s.start(t,rnd(0,1));s.stop(t+.1)}catch(e){}}
@@ -681,7 +686,7 @@ function pos(g,ring,a,rad){const r=rad??g.r[ring];return[g.cx+Math.cos(a)*r,g.cy
 function waitMs(){return 5000/Math.pow(2,Math.min(Math.max(gameNo-1,0),2))}
 // 4.1: the ending plays at normal speed after the first game, twice as fast after the second, four times as fast from the third on
 function tearSpeed(){return 1}/* 4.2: the tear and its flight to the star play at the same speed every game */
-function reset(){gameNo++;Object.assign(S,{mode:'play',t:0,ang:-Math.PI/2,ring:1,rf:1,speed:1.4,score:0,rocks:[],star:null,spawn:1.1,parts:[],trail:[],shake:0});newStar();nextFact();tStart=performance.now();tAcc=0;tRun=true;hidAt=0;scoreEl.textContent='0';card.hidden=true;wow=null;wowFx=[];wowFall=[];wowSmoke=[]}
+function reset(){gameNo++;Object.assign(S,{mode:'play',t:0,ang:-Math.PI/2,ring:1,rf:1,speed:1.4,score:0,rocks:[],star:null,spawn:1.1,parts:[],trail:[],shake:0});newStar();nextFact();tStart=performance.now();tAcc=0;tRun=true;hidAt=0;scoreEl.textContent='0';card.hidden=true;wow=null;wowFx=[];wowGone=[];wowDrip=[];wowSmoke=[]}
 
 function newStar(){for(let i=0;i<20;i++){const ring=Math.random()<.5?0:1,a=norm(S.ang+rnd(1.6,4.6));if(S.rocks.some(k=>k.ring===ring&&adist(k.a,a)<.45))continue;S.star={ring,a,born:S.t};return}S.star={ring:S.ring^1,a:norm(S.ang+3),born:S.t}}
 
@@ -743,9 +748,11 @@ function greenCrater(X,Y,R,Lx,Ly,qx,qy,blk){const la=Math.atan2(Ly,Lx),fa=la+Mat
 // 26 to 30), then every letter bursts like a firework, left to right, and the sparks fall and fade.
 // Each letter is drawn once into its own small picture, so showing, counting and bursting cost very little per frame.
 // 4.8: when they go, all the letters pop at once and drift slowly down in their own colors, trailing a little smoke.
+// 4.9: when they go, the letters crackle away in sparkles with a firecracker sound. Once they are all gone, they melt:
+// lines of liquid in each letter's own colors run down from where the letter was, with smoke trickling down after them.
 // 4.7: every 1000 up to a million (so 10,000, 100,000 and 1,000,000 are in), then every half million: 1.5 million, 2 million and on
 function isWow(n){return n===20||n===50||(n>=100&&n<=1000&&n%100===0)||(n>1000&&n<=1e6&&n%1000===0)||(n>1e6&&n%500000===0)}
-let wow=null,wowFx=[],wowFall=[],wowSmoke=[];// wowFx: loose firework sparks, which keep falling after the words are gone; 4.8: wowFall: popped letters drifting down; wowSmoke: the smoke they trail
+let wow=null,wowFx=[],wowGone=[],wowDrip=[],wowSmoke=[];// wowFx: loose firework sparks, which keep falling after the words are gone; 4.9: wowGone: letters sparkling away; wowDrip: the liquid lines they melt into; wowSmoke: the smoke trickling down
 const WF='Fredoka,system-ui,sans-serif',wmc=document.createElement('canvas').getContext('2d');
 const wowTxt=n=>'Wow '+(n>=10000?n.toLocaleString('en-US'):n)+' Stars!';// 4.7: commas from 10,000 so big numbers are easy to read
 function wowFit(txt,g){// the biggest size whose letters fit the clear gap between the rocks on the two rings, over at most about 158 degrees of arc
@@ -782,28 +789,47 @@ function wowCount(n){// the number keeps up with your stars while the words are 
   let sx=0,sy=0,k=0;w.lets.forEach(l=>{if(/[0-9]/.test(l.c)){l.bump=0;const p=wowAt(w,g,l.ta);sx+=p[0];sy+=p[1];k++}});
   if(k)fxBurst(sx/k,sy/k,14,w.fs*2.2,[45,55,190,320],()=>({life:rnd(.45,.8),sz:Math.max(1,w.fs*.045),drag:.12,grav:w.fs*1.2}));
   if(n>=w.end)popWow(.4)}
-// 4.8: when the words go, every letter pops at the same moment, then drifts slowly down in its own color with a little smoke behind it
+// 4.9: when the words go, each letter sparkles away within about half a second, to a firecracker string of snaps.
+// Only after every letter is gone does the melt start: liquid lines in the letter's colors run down from its shape, trailing smoke.
+const GONE_DUR=.4,MELT_AT=.8;
 function popWow(delay){
-  const w=wow;if(!w||w.out>=0)return;w.out=w.age+delay;w.lets.forEach(l=>{l.pt=w.out});
-  const a=audio();if(a){const t=a.currentTime+Math.max(0,delay)+.01;fwBoom(t,.2);w.lets.forEach(l=>{if(l.c!==' ')fwPop(t+rnd(0,.05),.045)});fwCrackle(t+.12,1.8,22,.035)}
+  const w=wow;if(!w||w.out>=0)return;w.out=w.age+delay;const offs=[];w.lets.forEach(l=>{l.pt=w.out;l.vd=rnd(0,.24);if(l.c!==' '&&w.out>l.at)offs.push(l.vd)});
+  const a=audio();if(a&&offs.length){const t=a.currentTime+Math.max(0,delay)+.01;fwFirecracker(t,offs,.13)}
   if(delay<=0){wowDrop(w);if(wow===w)wow=null}}
-function wowDrop(w){// turn each letter on screen into a falling letter, with a pop of sparks in its colors
+function wowDrop(w){// hand each letter on screen over to the sparkle-away, so a new milestone right after can't cut it short
   if(w.dropped)return;w.dropped=1;const g=geo(),fs=w.fs;
-  w.lets.forEach((l,i)=>{if(l.c===' '||w.age<=l.at)return;const s=wowSprite(w,i),r=w.rb+w.capH/2,x=g.cx+Math.cos(l.a)*r,y=g.cy+Math.sin(l.a)*r,hs=[s.h2,s.h2+25,s.h2-25,50];
-    wowFall.push({s,capH:w.capH,fs,x,y,rot:l.a+Math.PI/2,vx:rnd(-.12,.12)*fs,vy:-fs*rnd(.15,.4),vr:rnd(-.25,.25),age:0,life:rnd(2.7,3.3),sm:rnd(0,1)});
-    fxBurst(x,y,14,fs*2.2,hs,()=>({life:rnd(.5,.9),sz:Math.max(1,fs*.045),drag:.2,grav:fs*.9,tw:1,streak:1}));
-    fxBurst(x,y,6,fs*.9,[50,0],()=>({life:rnd(.2,.35),sz:Math.max(1.5,fs*.08),drag:.05,grav:0}))})}
+  w.lets.forEach((l,i)=>{if(l.c===' '||w.age<=l.at)return;const s=wowSprite(w,i),r=w.rb+w.capH/2;
+    wowGone.push({s,capH:w.capH,fs,x:g.cx+Math.cos(l.a)*r,y:g.cy+Math.sin(l.a)*r,rot:l.a+Math.PI/2,d:l.vd||0,age:0,melt:MELT_AT+rnd(0,.08),ph:rnd(0,TAU),sp:0,popped:0,dripped:0})})}
+function letterPts(s){// spots inside the letter's shape, with their colors, for the liquid lines to start from
+  if(s.pts)return s.pts;const c=s.c,o=c.getContext('2d'),W0=c.width,H0=c.height,d=o.getImageData(0,0,W0,H0).data,k=c.width/s.w,pts=[];
+  for(let y=0;y<H0;y+=2)for(let x=0;x<W0;x+=2){const j=(y*W0+x)*4;if(d[j+3]>230){const r=d[j],gg=d[j+1],b=d[j+2];if(Math.max(r,gg,b)-Math.min(r,gg,b)>70&&Math.max(r,gg,b)>120)pts.push([x/k,y/k,r,gg,b])}}
+  return s.pts=pts}
+function wowMelt(f){// the letter's colors run down as liquid lines, with a little smoke where it was
+  const s=f.s,fs=f.fs,P=letterPts(s);if(!P.length)return;const cr=Math.cos(f.rot),sr=Math.sin(f.rot),n=Math.max(4,Math.min(8,Math.round(s.w/fs*7)));
+  const xs=P.map(p=>p[0]),x0=Math.min(...xs),x1=Math.max(...xs);
+  for(let i=0;i<n;i++){const bx=x0+(x1-x0)*(i+rnd(.15,.85))/n,c=P.filter(p=>Math.abs(p[0]-bx)<fs*.06);const p=(c.length?c:P)[Math.floor(Math.random()*(c.length||P.length))];
+    const lx=p[0]-s.ox,ly=p[1]-s.oy+f.capH/2,X=f.x+lx*cr-ly*sr,Y=f.y+lx*sr+ly*cr;
+    wowDrip.push({x:X,y0:Y,len:0,v:0,g:fs*rnd(1.1,2),max:fs*rnd(1.3,3.4),w:fs*rnd(.055,.11),col:[p[2],p[3],p[4]],age:-rnd(0,.45),life:rnd(2.6,3.4),sm:rnd(0,1),stick:0,fs})}
+  for(let i=0;i<4;i++)wowSmoke.push({x:f.x+rnd(-.3,.3)*fs,y:f.y+rnd(-.2,.2)*fs,vx:rnd(-.08,.08)*fs,vy:fs*rnd(.08,.22),age:0,life:rnd(1.2,1.8),r0:fs*rnd(.15,.22),r1:fs*rnd(.45,.65),a0:.26})}
 let smokeImg=null;function smokeSprite(){if(smokeImg)return smokeImg;const c=document.createElement('canvas');c.width=c.height=64;const o=c.getContext('2d'),gr=o.createRadialGradient(32,32,0,32,32,32);
   gr.addColorStop(0,'rgba(215,215,228,1)');gr.addColorStop(.45,'rgba(185,185,200,.55)');gr.addColorStop(1,'rgba(160,160,180,0)');o.fillStyle=gr;o.fillRect(0,0,64,64);return smokeImg=c}
-const fallAlpha=f=>{const u=f.age/f.life;return u<.4?1:Math.max(0,1-Math.pow((u-.4)/.6,1.3))};
+const dripAlpha=d=>{const u=d.age/d.life;return u<.55?1:Math.max(0,1-Math.pow((u-.55)/.45,1.2))};
 function stepWow(dt){
   for(const p of wowFx){p.age+=dt;const k=Math.pow(p.drag,dt);p.vx*=k;p.vy=p.vy*k+p.grav*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
   if(wowFx.length)wowFx=wowFx.filter(p=>p.age<p.life);
-  for(const f of wowFall){f.age+=dt;f.vy=(f.vy+f.fs*1.9*dt)*Math.pow(.55,dt);f.x+=f.vx*dt;f.y+=f.vy*dt;f.rot+=f.vr*dt;
-    const al=fallAlpha(f);f.sm+=dt*8*al;while(f.sm>=1){f.sm--;if(wowSmoke.length>300)wowSmoke.shift();// smoke puffs left behind just above the letter as it sinks
-      wowSmoke.push({x:f.x+rnd(-.22,.22)*f.fs,y:f.y-f.capH*rnd(.25,.45),vx:rnd(-.15,.15)*f.fs,vy:-f.fs*rnd(.05,.3),age:0,life:rnd(.8,1.3),r0:f.fs*rnd(.1,.16),r1:f.fs*rnd(.32,.5),a0:.26*al})}}
-  if(wowFall.length)wowFall=wowFall.filter(f=>f.age<f.life);
-  for(const m of wowSmoke){m.age+=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;m.vx*=Math.pow(.6,dt)}
+  for(const f of wowGone){f.age+=dt;const k=(f.age-f.d)/GONE_DUR,fs=f.fs,h=f.s.h2;
+    if(k>=0&&!f.popped){f.popped=1;fxBurst(f.x,f.y,10,fs*1.8,[h,h+25,50],()=>({life:rnd(.35,.6),sz:Math.max(1,fs*.04),drag:.2,grav:fs*.6,tw:1,streak:1}))}
+    if(k>=0&&k<1){f.sp+=dt*70*(1-k*.6);while(f.sp>=1){f.sp--;const a=rnd(0,TAU),v=fs*rnd(.3,1.4),lx=rnd(-.35,.35)*fs,ly=rnd(-.45,.45)*f.capH,cr=Math.cos(f.rot),sr=Math.sin(f.rot);// glitter flying off the letter as it goes
+      fxSpark(f.x+lx*cr-ly*sr,f.y+lx*sr+ly*cr,{vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(.25,.55),h:[h,50,58,h+30][Math.floor(Math.random()*4)],sz:Math.max(.8,fs*rnd(.025,.045)),drag:.15,grav:fs*.5,tw:1})}}
+    if(!f.dripped&&f.age>=f.melt){f.dripped=1;wowMelt(f)}}
+  if(wowGone.length)wowGone=wowGone.filter(f=>!f.dripped);
+  for(const d of wowDrip){d.age+=dt;if(d.age<0)continue;
+    if(d.stick>0)d.stick-=dt;else{d.v+=d.g*dt;d.v*=Math.pow(.3,dt);if(Math.random()<dt*.8)d.stick=rnd(.08,.25)}// liquid creeps, catches, then runs on
+    const room=1-d.len/d.max;d.len+=d.v*dt*Math.max(.05,room);
+    const al=dripAlpha(d);d.sm+=dt*3.5*al*(d.stick>0?.3:1);while(d.sm>=1){d.sm--;if(wowSmoke.length>360)wowSmoke.shift();// smoke trickling down after the liquid
+      wowSmoke.push({x:d.x+rnd(-.08,.08)*d.fs,y:d.y0+d.len*rnd(.5,1),vx:rnd(-.06,.06)*d.fs,vy:d.fs*rnd(.1,.3),age:0,life:rnd(1,1.6),r0:d.fs*rnd(.08,.13),r1:d.fs*rnd(.3,.46),a0:.24*al})}}
+  if(wowDrip.length)wowDrip=wowDrip.filter(d=>d.age<d.life);
+  for(const m of wowSmoke){m.age+=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;m.vx*=Math.pow(.6,dt);m.vy*=Math.pow(.75,dt)}
   if(wowSmoke.length)wowSmoke=wowSmoke.filter(m=>m.age<m.life);
   const w=wow;if(!w)return;const A0=w.age;w.age+=dt;const A=w.age;
   if(w.W!==W||w.H!==H){const g=geo();w.W=W;w.H=H;w.fs=wowFit(w.txt,g);w.spr.clear();wowPlace(w,g);w.lets.forEach(l=>{l.a=l.ta})}// the screen changed size: fit the words to the new rings
@@ -821,16 +847,23 @@ function wowRocket(w,g,u){const s=[g.cx,g.cy-g.P*1.02],e=wowAt(w,g,w.lets[0].a),
   return[m*m*s[0]+2*m*k*c[0]+k*k*e[0],m*m*s[1]+2*m*k*c[1]+k*k*e[1]]}
 function wowFuse(w,A){const L=w.lets,u=(A-w.launch)/Math.max(.01,w.fuseEnd-w.launch),a0=L[0].a-.06,a1=L[L.length-1].a;return a0+(a1-a0)*Math.min(1,Math.max(0,u))}
 function drawWow(){
-  if(!wow&&!wowFx.length&&!wowFall.length&&!wowSmoke.length)return;const g=geo();cx.save();
+  if(!wow&&!wowFx.length&&!wowGone.length&&!wowDrip.length&&!wowSmoke.length)return;const g=geo();cx.save();
   if(wowSmoke.length){const img=smokeSprite();for(const m of wowSmoke){const u=m.age/m.life,r=m.r0+(m.r1-m.r0)*Math.sqrt(u),al=m.a0*(u<.15?u/.15:1-(u-.15)/.85);if(al<=.005)continue;cx.globalAlpha=al;cx.drawImage(img,m.x-r,m.y-r,r*2,r*2)}}
-  for(const f of wowFall){const al=fallAlpha(f),sc=(f.age<.14?1+.3*Math.sin(Math.PI*f.age/.14):1)*(1-.12*f.age/f.life),s=f.s;if(al<=0)continue;
+  for(const d of wowDrip){if(d.age<0)continue;const al=dripAlpha(d),u=d.age/d.life,[r,g2,b]=d.col;if(al<=0)continue;// a line of liquid: thin and see-through at the top, a round drop at the end
+    const top=d.y0+Math.max(0,(u-.5)/.5)*d.len*.75,bot=d.y0+d.len,ww=d.w*(1-.35*u),rgb=r+','+g2+','+b;
+    if(bot-top>.5){const gr=cx.createLinearGradient(0,top,0,bot);gr.addColorStop(0,'rgba('+rgb+','+(.35*al)+')');gr.addColorStop(1,'rgba('+rgb+','+al+')');
+      cx.strokeStyle=gr;cx.lineCap='round';cx.lineWidth=ww;cx.beginPath();cx.moveTo(d.x,top);cx.lineTo(d.x,bot);cx.stroke()}
+    const br=ww*(.7+.25*Math.min(1,d.v/d.fs))*(d.stick>0?1.12:1);cx.globalAlpha=al;cx.fillStyle='rgb('+rgb+')';cx.beginPath();cx.arc(d.x,bot,br,0,TAU);cx.fill();
+    cx.globalAlpha=.55*al;cx.fillStyle='#fff';cx.beginPath();cx.arc(d.x-br*.35,bot-br*.35,br*.3,0,TAU);cx.fill();cx.globalAlpha=1}// a glint on the drop
+  for(const f of wowGone){const k=(f.age-f.d)/GONE_DUR,s=f.s;if(k>=1)continue;let al=1,sc=1;
+    if(k>0){al=Math.max(0,1-Math.pow(k,1.4))*(.7+.3*Math.sin(f.age*75+f.ph));sc=1+.12*Math.sin(Math.PI*Math.min(1,k*1.6))-.25*k}// flickering bright as it sparkles away
     cx.save();cx.translate(f.x,f.y);cx.rotate(f.rot);cx.scale(sc,sc);cx.globalAlpha=al;cx.drawImage(s.c,-s.ox,-s.oy+f.capH/2,s.w,s.h);
-    if(f.age<.18){cx.globalCompositeOperation='lighter';cx.globalAlpha=.8*(1-f.age/.18);cx.drawImage(s.c,-s.ox,-s.oy+f.capH/2,s.w,s.h)}cx.restore()}// a bright flash as it pops
+    if(k>0){cx.globalCompositeOperation='lighter';cx.globalAlpha=.9*(1-k)*(.5+.5*Math.sin(f.age*55+f.ph*2));cx.drawImage(s.c,-s.ox,-s.oy+f.capH/2,s.w,s.h)}cx.restore()}
   cx.globalAlpha=1;
   const w=wow;
   if(w){const A=w.age,fs=w.fs;
     w.lets.forEach((l,i)=>{let al,sc;const e=(A-l.at)/.22;if(e<=0)return;
-      if(l.pt!=null&&A>=l.pt)return;// popped: it is a falling letter now
+      if(l.pt!=null&&A>=l.pt)return;// 4.9: going: it is sparkling away now
       {const k=Math.min(1,e),c1=2.2;al=Math.min(1,e*1.6);sc=k<1?1+(c1+1)*Math.pow(k-1,3)+c1*Math.pow(k-1,2):1;sc=.35+.65*sc}// popping in with a little overshoot
       if(l.bump>=0)sc*=1+.32*Math.sin(Math.PI*Math.min(1,l.bump/.35));
       const s=wowSprite(w,i),p=[g.cx+Math.cos(l.a)*w.rb,g.cy+Math.sin(l.a)*w.rb];
