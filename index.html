@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 4.6 -->
+<!-- Moon Hopper Version 4.7 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -497,11 +497,24 @@ function fwWhistle(t,d){const a=audio();if(!a)return;try{const o=a.createOscilla
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.05);g.gain.setValueAtTime(.045,t+d*.8);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02);
   const s=a.createBufferSource(),f=a.createBiquadFilter(),h=a.createGain();s.buffer=nbuf;f.type='bandpass';f.Q.value=4;f.frequency.setValueAtTime(1500,t);f.frequency.exponentialRampToValueAtTime(4000,t+d);
   h.gain.setValueAtTime(.0001,t);h.gain.exponentialRampToValueAtTime(.05,t+.06);h.gain.exponentialRampToValueAtTime(.0005,t+d);s.connect(f).connect(h).connect(a.destination);s.start(t,rnd(0,.5));s.stop(t+d+.02)}catch(e){}}
-function fwBoom(t,vol){const a=audio();if(!a)return;try{const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf;f.type='lowpass';f.frequency.setValueAtTime(1600,t);f.frequency.exponentialRampToValueAtTime(140,t+.55);
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0005,t+.75);s.connect(f).connect(g).connect(a.destination);s.start(t,rnd(0,.4));s.stop(t+.78);
-  const o=a.createOscillator(),og=a.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+.3);og.gain.setValueAtTime(vol*.8,t);og.gain.exponentialRampToValueAtTime(.001,t+.34);o.connect(og).connect(a.destination);o.start(t);o.stop(t+.36)}catch(e){}}
-function fwCrackle(t,dur,n,vol){const a=audio();if(!a)return;try{for(let i=0;i<n;i++){const t1=t+Math.random()*dur,d=rnd(.008,.028),s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf;f.type='highpass';f.frequency.value=rnd(1800,4500);
-  g.gain.setValueAtTime(vol*rnd(.5,1.3),t1);g.gain.exponentialRampToValueAtTime(.0005,t1+d);s.connect(f).connect(g).connect(a.destination);s.start(t1,rnd(0,1));s.stop(t1+d+.005)}}catch(e){}}
+// 4.7: friendlier firework sounds. The old boom and crackle were bursts of noise with a sharp start, which sounded like gunshots.
+// Now the burst is a soft, round "fwump" with a slow start, each pop is a bubbly "bloop" that slides down in pitch, and the
+// crackle is a scatter of tiny bell-like twinkles on a bright, gentle fizz, all on notes that sound nice together.
+const FW_NOTES=[1047,1175,1319,1568,1760,2093,2349,2637,3136,3520];// a happy five-note scale, two octaves up high
+function fwBoom(t,vol){const a=audio();if(!a)return;try{// the burst when the rocket arrives: a warm, soft thump with a sparkly shimmer
+  const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(90,t+.28);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol*.55,t+.025);g.gain.exponentialRampToValueAtTime(.0005,t+.4);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.42);
+  fwFizz(t+.01,.9,vol*.22);fwTwinkle(t+.03,.6,6,vol*.22)}catch(e){}}
+function fwPop(t,vol,f){const a=audio();if(!a)return;try{// a bubbly pop: a quick tone that drops in pitch, with a soft start so it never clicks
+  f=f||FW_NOTES[Math.floor(Math.random()*5)];const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(f*1.6,t);o.frequency.exponentialRampToValueAtTime(f*.55,t+.09);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0005,t+.13);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.15)}catch(e){}}
+function fwTwinkle(t,dur,n,vol){const a=audio();if(!a)return;try{for(let i=0;i<n;i++){// tiny bell notes scattered in time, like sparkles
+  const t1=t+Math.random()*dur,f=FW_NOTES[Math.floor(Math.random()*FW_NOTES.length)],d=rnd(.09,.22),o=a.createOscillator(),g=a.createGain();o.type=i%2?'triangle':'sine';o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t1);g.gain.exponentialRampToValueAtTime(vol*rnd(.5,1),t1+.004);g.gain.exponentialRampToValueAtTime(.0003,t1+d);o.connect(g).connect(a.destination);o.start(t1);o.stop(t1+d+.01)}}catch(e){}}
+function fwFizz(t,dur,vol){const a=audio();if(!a)return;try{// a soft, bright hiss that swells and fades, like a sparkler
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf;s.loop=true;f.type='bandpass';f.Q.value=.9;f.frequency.setValueAtTime(5500,t);f.frequency.exponentialRampToValueAtTime(8000,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+Math.min(.08,dur*.2));g.gain.exponentialRampToValueAtTime(.0003,t+dur);s.connect(f).connect(g).connect(a.destination);s.start(t,rnd(0,.1));s.stop(t+dur+.02)}catch(e){}}
+function fwCrackle(t,dur,n,vol){fwTwinkle(t,dur,n,vol*.9);fwFizz(t,Math.max(.25,dur),vol*.5)}// sparks twinkle now instead of clicking
 
 function size(){const r=stage.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2.5);W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
 let shotOpen=false,shotPaused=0,roLate=false;/* 4.3: while the screenshot viewer is open, the game behind it holds still */
@@ -732,10 +745,11 @@ function greenCrater(X,Y,R,Lx,Ly,qx,qy,blk){const la=Math.atan2(Ly,Lx),fa=la+Mat
 // counts along with your stars. They stay until a random point 6 to 10 stars past the milestone (20 goes somewhere from
 // 26 to 30), then every letter bursts like a firework, left to right, and the sparks fall and fade.
 // Each letter is drawn once into its own small picture, so showing, counting and bursting cost very little per frame.
-function isWow(n){return n===20||n===50||(n>=100&&n<=1000&&n%100===0)||(n>1000&&n%1000===0)}
+// 4.7: every 1000 up to a million (so 10,000, 100,000 and 1,000,000 are in), then every half million: 1.5 million, 2 million and on
+function isWow(n){return n===20||n===50||(n>=100&&n<=1000&&n%100===0)||(n>1000&&n<=1e6&&n%1000===0)||(n>1e6&&n%500000===0)}
 let wow=null,wowFx=[];// wowFx: loose firework sparks, which keep falling after the words are gone
 const WF='Fredoka,system-ui,sans-serif',wmc=document.createElement('canvas').getContext('2d');
-const wowTxt=n=>'Wow '+n+' Stars!';
+const wowTxt=n=>'Wow '+(n>=10000?n.toLocaleString('en-US'):n)+' Stars!';// 4.7: commas from 10,000 so big numbers are easy to read
 function wowFit(txt,g){// the biggest size whose letters fit the clear gap between the rocks on the two rings, over at most about 158 degrees of arc
   const o=wmc,rm=(g.r[0]+g.r[1])/2,gap=(g.r[1]-g.r[0])-2*g.kr*1.12,maxA=2.75;let fs=g.u*.24;
   for(let it=0;it<30;it++){o.font='700 '+fs+'px '+WF;const m=o.measureText('W0S!'),capH=(m.actualBoundingBoxAscent||fs*.72)+(m.actualBoundingBoxDescent||0),ls=fs*.05;
@@ -764,15 +778,16 @@ function startWow(n){if(!W)return;if(wow)popWow(0);const g=geo(),txt=wowTxt(n);
   const w={n0:n,end:n+6+Math.floor(Math.random()*5),n,txt,fs:wowFit(txt,g),age:0,out:-1,spr:new Map(),W,H,launch:.42};
   wowPlace(w,g);w.dl=Math.min(.1,1.25/w.lets.length);w.lets.forEach((l,i)=>{l.at=w.launch+.14+i*w.dl});w.fuseEnd=w.lets[w.lets.length-1].at;
   wow=w;
-  const a=audio();if(a){const t=a.currentTime+.02;fwWhistle(t,w.launch);fwBoom(t+w.launch,.26);w.lets.forEach((l,i)=>fwCrackle(t+l.at,.12,3,.05+.02*(i%3)));fwCrackle(t+w.fuseEnd+.1,.5,10,.05)}}
+  const a=audio();if(a){const t=a.currentTime+.02;fwWhistle(t,w.launch);fwBoom(t+w.launch,.26);w.lets.forEach((l,i)=>{if(l.c!==' '&&l.c!==',')fwPop(t+l.at,.05,FW_NOTES[i%7])});fwCrackle(t+w.fuseEnd+.1,.5,8,.05)}}// 4.7: each letter pops in on the next note up
 function wowCount(n){// the number keeps up with your stars while the words are showing
   const w=wow;if(!w||w.out>=0||n===w.n)return;const g=geo();w.n=n;w.txt=wowTxt(n);wowPlace(w,g);
   let sx=0,sy=0,k=0;w.lets.forEach(l=>{if(/[0-9]/.test(l.c)){l.bump=0;const p=wowAt(w,g,l.ta);sx+=p[0];sy+=p[1];k++}});
   if(k)fxBurst(sx/k,sy/k,14,w.fs*2.2,[45,55,190,320],()=>({life:rnd(.45,.8),sz:Math.max(1,w.fs*.045),drag:.12,grav:w.fs*1.2}));
   if(n>=w.end)popWow(.4)}
+const WOW_GAP=.085;// seconds between one letter bursting and the next
 function popWow(delay){// every letter bursts like a firework, left to right, and the sparks fall
-  const w=wow;if(!w||w.out>=0)return;w.out=w.age+delay;w.lets.forEach((l,i)=>{l.pt=w.out+i*.05});w.done=w.out+w.lets.length*.05+.3;
-  const a=audio();if(a){const t=a.currentTime+delay+.01,N=w.lets.length;for(let j=0;j<4;j++)fwBoom(t+j*N*.05/4+rnd(0,.03),.16+.05*(j%2));fwCrackle(t+.15,1.4,28,.045)}}
+  const w=wow;if(!w||w.out>=0)return;w.out=w.age+delay;w.lets.forEach((l,i)=>{l.pt=w.out+i*WOW_GAP});w.done=w.out+w.lets.length*WOW_GAP+.45;// 4.7: a little slower than 4.6
+  const a=audio();if(a){const t=a.currentTime+delay+.01,L=w.lets;L.forEach((l,i)=>{if(l.c!==' '&&l.c!==',')fwPop(t+i*WOW_GAP,.08,FW_NOTES[(L.length-1-i)%8]*.5)});fwCrackle(t+.15,L.length*WOW_GAP+1.4,26,.04)}}// 4.7: a soft pop per letter, then twinkles as the sparks fall
 function stepWow(dt){
   for(const p of wowFx){p.age+=dt;const k=Math.pow(p.drag,dt);p.vx*=k;p.vy=p.vy*k+p.grav*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
   if(wowFx.length)wowFx=wowFx.filter(p=>p.age<p.life);
@@ -788,7 +803,7 @@ function stepWow(dt){
   w.lets.forEach((l,i)=>{l.a+=(l.ta-l.a)*Math.min(1,dt*10);if(l.bump>=0){l.bump+=dt;if(l.bump>.35)l.bump=-1}
     if(A0<l.at&&A>=l.at){const p=wowAt(w,g,l.a),s=wowSprite(w,i);fxBurst(p[0],p[1],12,fs*2.4,[s.h2,s.h2+20,50],()=>({life:rnd(.4,.75),sz:Math.max(1,fs*.045),drag:.12,grav:fs*1.3,tw:1}))}
     if(l.pt!=null&&!l.boom&&A>=l.pt){l.boom=1;const p=wowAt(w,g,l.a),s=wowSprite(w,i),hs=[s.h2,s.h2+25,s.h2-25,50,0];
-      fxBurst(p[0],p[1],26,fs*3,hs,()=>({life:rnd(1.3,2.3),sz:Math.max(1.2,fs*.055),drag:.35,grav:fs*1.1,tw:1,streak:1}));// a ring of sparks that droops and falls
+      fxBurst(p[0],p[1],26,fs*2.6,hs,()=>({life:rnd(1.7,2.8),sz:Math.max(1.2,fs*.055),drag:.35,grav:fs*.85,tw:1,streak:1}));// a ring of sparks that droops and falls
       fxBurst(p[0],p[1],8,fs*1.2,[50,0],()=>({life:rnd(.3,.6),sz:Math.max(1.5,fs*.08),drag:.05,grav:0}))}});// a bright flash in the middle
   if(w.out>=0&&A>w.done)wow=null}
 function wowRocket(w,g,u){const s=[g.cx,g.cy-g.P*1.02],e=wowAt(w,g,w.lets[0].a),c=[(s[0]+e[0])/2,Math.min(s[1],e[1])-w.fs*1.5],k=1-Math.pow(1-u,1.6),m=1-k;
@@ -799,7 +814,7 @@ function drawWow(){
   const w=wow;
   if(w){const A=w.age,fs=w.fs;
     w.lets.forEach((l,i)=>{let al,sc;const e=(A-l.at)/.22;if(e<=0)return;
-      if(l.pt!=null&&A>=l.pt){const q=(A-l.pt)/.18;if(q>=1)return;al=1-q;sc=1+.6*q}// bursting: the letter swells and is gone
+      if(l.pt!=null&&A>=l.pt){const q=(A-l.pt)/.32;if(q>=1)return;al=1-q;sc=1+.6*q}// bursting: the letter swells and is gone
       else{const k=Math.min(1,e),c1=2.2;al=Math.min(1,e*1.6);sc=k<1?1+(c1+1)*Math.pow(k-1,3)+c1*Math.pow(k-1,2):1;sc=.35+.65*sc}// popping in with a little overshoot
       if(l.bump>=0)sc*=1+.32*Math.sin(Math.PI*Math.min(1,l.bump/.35));
       const s=wowSprite(w,i),p=[g.cx+Math.cos(l.a)*w.rb,g.cy+Math.sin(l.a)*w.rb];
