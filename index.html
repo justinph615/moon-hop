@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="dark">
-<!-- Moon Hopper Version 4.4 -->
+<!-- Moon Hopper Version 4.5 -->
 <!--
   WHERE THINGS ARE IN THIS FILE
   - Page styles (colors, sizes): near the top, inside <style>
@@ -673,30 +673,77 @@ function crColors(k,hs){const lv=k.lvl||0;let mode=0;
     order.forEach((i,j)=>{hs[i][3]=j===0?null:(j===1||Math.random()<.6)?pick():null})}
   else{order.forEach((i,j)=>{hs[i][3]=(j===0||Math.random()<.55)?pick():null})}}
 
-// 4.4: "Wow 20 Stars!" in firework sparks at 20 stars, every 100 up to 1000, then every 1000
-function isWow(n){return n===20||(n>=100&&n<=1000&&n%100===0)||(n>1000&&n%1000===0)}
+// 4.5: a green crater drawn with several greens: a deep forest-green floor in shadow on the side nearest the light,
+// emerald and lime on the far wall that the light hits, a dark shadow cast by the near rim, a few moss flecks,
+// a pale mint highlight on the far rim and a soft lit lip around the outside on the near side.
+function greenCrater(X,Y,R,Lx,Ly,qx,qy,blk){const la=Math.atan2(Ly,Lx),fa=la+Math.PI,seed=Math.abs(Math.sin(qx*91.7+qy*47.3))*1e4;
+  cx.save();cx.lineCap='round';cx.strokeStyle='hsla(105,70%,'+(blk?52:62)+'%,.45)';cx.lineWidth=Math.max(.6,R*.14);cx.beginPath();cx.arc(X,Y,R*1.06,la-1.1,la+1.1);cx.stroke();cx.restore();// raised lip catching the light
+  cx.save();cx.beginPath();cx.arc(X,Y,R,0,TAU);cx.clip();
+  const wg=cx.createLinearGradient(X-Lx*R,Y-Ly*R,X+Lx*R*.3,Y+Ly*R*.3);// far wall, lit: lime at the rim, then green, emerald and forest green going down
+  wg.addColorStop(0,'hsl(82,95%,68%)');wg.addColorStop(.28,'hsl(105,85%,50%)');wg.addColorStop(.6,'hsl(135,80%,32%)');wg.addColorStop(1,'hsl(150,82%,18%)');
+  cx.fillStyle=wg;cx.fillRect(X-R,Y-R,R*2,R*2);
+  const fx0=X+Lx*R*.24,fy0=Y+Ly*R*.24,fl=cx.createRadialGradient(X+Lx*R*.7,Y+Ly*R*.7,0,X+Lx*R*.7,Y+Ly*R*.7,R*1.55);// the floor, darkest under the near rim
+  fl.addColorStop(0,'hsl(158,90%,5%)');fl.addColorStop(.45,'hsl(150,78%,12%)');fl.addColorStop(.8,'hsl(138,72%,21%)');fl.addColorStop(1,'hsl(128,70%,26%)');
+  cx.fillStyle=fl;cx.beginPath();cx.arc(fx0,fy0,R*.8,0,TAU);cx.fill();
+  cx.strokeStyle='hsla(120,70%,40%,.35)';cx.lineWidth=Math.max(.5,R*.06);cx.stroke();// soft line where the floor meets the wall
+  cx.strokeStyle='rgba(0,22,8,.7)';cx.lineWidth=R*.42;cx.beginPath();cx.arc(X,Y,R,la-1.35,la+1.35);cx.stroke();// shadow under the near rim
+  cx.strokeStyle='rgba(0,40,14,.3)';cx.lineWidth=R*.6;cx.beginPath();cx.arc(X,Y,R,la-.9,la+.9);cx.stroke();
+  for(let i=0;i<3;i++){const a=seed*(i+1)%TAU,dd=((seed*(i+3))%100)/100*.55,fx=X+Math.cos(a)*R*dd,fy=Y+Math.sin(a)*R*dd;cx.fillStyle=i%2?'hsla(75,85%,62%,.55)':'hsla(160,70%,40%,.6)';cx.beginPath();cx.arc(fx,fy,Math.max(.5,R*.08),0,TAU);cx.fill()}// moss flecks
+  cx.restore();
+  cx.strokeStyle='hsla(95,100%,84%,.95)';cx.lineWidth=Math.max(.6,R*.16);cx.beginPath();cx.arc(X,Y,R*.97,fa-1.05,fa+1.05);cx.stroke();// bright mint rim on the far side
+  cx.strokeStyle='hsla(140,90%,30%,.9)';cx.lineWidth=Math.max(.5,R*.08);cx.beginPath();cx.arc(X,Y,R*.99,la-1.4,la+1.4);cx.stroke()}// dark green edge on the near rim
+
+// 4.5: firework milestones at 20 and 50 stars, every 100 up to 1000, then every 1000.
+// The words curve along the top of the band between the two dashed rings, upright and readable, and sit in the gap
+// between the rocks on the inner ring and the rocks on the outer ring. They are drawn underneath the rocks, the star
+// and the little moon, so they never hide anything you need to see.
+function isWow(n){return n===20||n===50||(n>=100&&n<=1000&&n%100===0)||(n>1000&&n%1000===0)}
 let wow=null;
+function wowLayout(txt,g,o,F){// font size, letter spacing, and each letter's angle along the arc
+  const rm=(g.r[0]+g.r[1])/2,gap=(g.r[1]-g.r[0])-2*g.kr*1.12,maxA=2.75;// clear gap between the rock bodies; at most about 158 degrees of arc
+  let fs=g.u*.24;const chars=[...txt];
+  for(let it=0;it<30;it++){o.font='700 '+fs+'px '+F;const m=o.measureText('W0S!'),capH=(m.actualBoundingBoxAscent||fs*.72)+(m.actualBoundingBoxDescent||0);
+    const ls=fs*.05,ws=chars.map(c=>o.measureText(c).width+ls),tot=ws.reduce((a,b)=>a+b,0)-ls;
+    if((capH+fs*.16<=gap&&tot/rm<=maxA)||fs<10){const asc=m.actualBoundingBoxAscent||fs*.72,rb=rm-(capH/2-(m.actualBoundingBoxDescent||0));// baseline radius puts the letters' middle on the band's middle
+      let cum=0;const T=tot/rm,lets=chars.map((c,i)=>{const a=-Math.PI/2-T/2+(cum+(ws[i]-ls)/2)/rm;cum+=ws[i];return{c,a}});
+      return{fs,rm,rb,asc,capH,T,lets}}
+    fs*=.94}}
+function paintArc(o,L,g,F,mode){o.font='700 '+L.fs+'px '+F;o.textAlign='center';o.textBaseline='alphabetic';o.lineJoin='round';
+  L.lets.forEach((l,i)=>{o.save();o.translate(g.cx+Math.cos(l.a)*L.rb,g.cy+Math.sin(l.a)*L.rb);o.rotate(l.a+Math.PI/2);
+    if(mode==='mask'){o.fillStyle='#fff';o.fillText(l.c,0,0)}
+    else{const h=(i/Math.max(1,L.lets.length-1))*300+10,gr=o.createLinearGradient(0,-L.asc,0,0);gr.addColorStop(0,'hsl('+h+',100%,82%)');gr.addColorStop(.55,'hsl('+h+',100%,63%)');gr.addColorStop(1,'hsl('+(h+18)+',95%,50%)');
+      o.shadowColor='hsla('+h+',100%,60%,.85)';o.shadowBlur=L.fs*.22;o.strokeStyle='rgba(8,6,30,.95)';o.lineWidth=Math.max(2,L.fs*.13);o.strokeText(l.c,0,0);// dark edge so the bright letters stand out on the sky
+      o.shadowBlur=0;o.fillStyle=gr;o.fillText(l.c,0,0);o.lineWidth=Math.max(.8,L.fs*.025);o.strokeStyle='rgba(255,255,255,.75)';o.strokeText(l.c,0,-L.fs*.01)}
+    o.restore()})}
 function startWow(n){if(!W)return;const txt='Wow '+n+' Stars!',g=geo(),F='Fredoka,system-ui,sans-serif';
-  const oc=document.createElement('canvas'),o=oc.getContext('2d');o.font='700 100px '+F;const w100=o.measureText(txt).width||1;
-  const fs=Math.max(18,Math.min(100*W*.9/w100,(g.r[0]-g.P)*.95,H*.11,96)),tw=w100*fs/100,step=Math.max(2.4,fs/15);
-  oc.width=Math.ceil(tw+8);oc.height=Math.ceil(fs*1.35);o.font='700 '+fs+'px '+F;o.textBaseline='middle';o.fillStyle='#fff';o.fillText(txt,4,oc.height/2);
-  const d=o.getImageData(0,0,oc.width,oc.height).data,cyT=g.cy-(g.P+g.r[0])/2,x0=(W-oc.width)/2,y0=cyT-oc.height/2;/* centered in the clear sky between the big moon and the inner ring, away from the fun facts */
-  const bursts=[[W*.25,cyT+fs*.9],[W*.5,cyT+fs*1.1],[W*.75,cyT+fs*.9]],pts=[];
-  for(let y=0;y<oc.height;y+=step)for(let x=0;x<oc.width;x+=step){const xi=Math.floor(x+rnd(0,step*.4)),yi=Math.floor(y+rnd(0,step*.4));if(d[(yi*oc.width+xi)*4+3]>140){
-    const tx=x0+xi,ty=y0+yi,b=bursts[Math.min(2,Math.floor(xi/oc.width*3))];
-    pts.push({ox:b[0],oy:b[1],tx,ty,dl:rnd(0,.3)+Math.floor(xi/oc.width*3)*.12,h:(xi/oc.width*320+rnd(-20,20)+360)%360,ph:rnd(0,TAU),fall:rnd(.6,1.4),wh:Math.random()<.12,r:step*rnd(.38,.55)})}}
-  const sparks=[];for(const b of bursts)for(let i=0;i<34;i++){const a=rnd(0,TAU),v=rnd(.35,1)*fs*2.2;sparks.push({x:b[0],y:b[1],vx:Math.cos(a)*v,vy:Math.sin(a)*v,h:CR_HUES[Math.floor(Math.random()*CR_HUES.length)],dl:rnd(0,.25)+bursts.indexOf(b)*.12})}
-  wow={age:0,dur:3.4,pts,sparks,fs};
+  const mc=document.createElement('canvas'),mo=mc.getContext('2d'),L=wowLayout(txt,g,mo,F);
+  // the solid curved words, drawn once at screen resolution
+  const sc=document.createElement('canvas');sc.width=Math.round(W*dpr);sc.height=Math.round(H*dpr);const so=sc.getContext('2d');so.setTransform(dpr,0,0,dpr,0,0);paintArc(so,L,g,F,'solid');
+  // a plain mask of the same words, to place the firework sparks on the letters
+  mc.width=Math.ceil(W);mc.height=Math.ceil(H);paintArc(mo,L,g,F,'mask');
+  const y0=Math.max(0,Math.floor(g.cy-L.rm-L.fs*1.2)),y1=Math.min(mc.height,Math.ceil(g.cy-L.rm*Math.cos(Math.min(Math.PI/2,L.T/2))+L.fs*1.2));
+  const d=mo.getImageData(0,0,mc.width,mc.height).data,step=Math.max(2.4,L.fs/13),pts=[];
+  const qa=[-.31,0,.31].map(f=>-Math.PI/2+f*L.T),bursts=qa.map(a=>[g.cx+Math.cos(a)*L.rm,g.cy+Math.sin(a)*L.rm]);// three bursts along the arc
+  for(let y=y0;y<y1;y+=step)for(let x=0;x<mc.width;x+=step){const xi=Math.floor(x+rnd(0,step*.4)),yi=Math.floor(y+rnd(0,step*.4));if(xi<mc.width&&yi<mc.height&&d[(yi*mc.width+xi)*4+3]>140){
+    const fa=(Math.atan2(yi-g.cy,xi-g.cx)+Math.PI/2)/L.T+.5,bi=Math.max(0,Math.min(2,Math.floor(fa*3))),b=bursts[bi];
+    pts.push({ox:b[0],oy:b[1],tx:xi,ty:yi,dl:rnd(0,.3)+bi*.12,h:(fa*320+rnd(-20,20)+360)%360,ph:rnd(0,TAU),fall:rnd(.6,1.4),wh:Math.random()<.12,r:step*rnd(.32,.45)})}}
+  const sparks=[];for(const [bi,b] of bursts.entries())for(let i=0;i<34;i++){const a=rnd(0,TAU),v=rnd(.35,1)*L.fs*2;sparks.push({x:b[0],y:b[1],vx:Math.cos(a)*v,vy:Math.sin(a)*v,h:CR_HUES[Math.floor(Math.random()*CR_HUES.length)],dl:rnd(0,.25)+bi*.12})}
+  wow={age:0,dur:4.2,pts,sparks,fs:L.fs,img:sc,W,H};
   tone(523,.12,'triangle',.09);setTimeout(()=>tone(659,.12,'triangle',.09),110);setTimeout(()=>tone(784,.14,'triangle',.09),220);setTimeout(()=>tone(1047,.3,'triangle',.1),340)}
 function stepWow(dt){if(!wow)return;wow.age+=dt;for(const p of wow.sparks)if(wow.age>p.dl){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.pow(.18,dt);p.vy=p.vy*Math.pow(.18,dt)+wow.fs*1.4*dt}if(wow.age>wow.dur)wow=null}
-function drawWow(){if(!wow)return;const A=wow.age,D=wow.dur,fade=Math.min(1,Math.max(0,(D-A)/.9));cx.save();cx.globalCompositeOperation='lighter';
-  for(const p of wow.sparks){const e=A-p.dl;if(e<=0||e>1.3)continue;const al=Math.max(0,1-e/1.3);cx.globalAlpha=al;cx.fillStyle='hsl('+p.h+',100%,65%)';cx.beginPath();cx.arc(p.x,p.y,Math.max(1,wow.fs*.035),0,TAU);cx.fill()}
+function drawWow(){if(!wow)return;if(wow.W!==W||wow.H!==H){wow=null;return}/* the screen changed size: drop it rather than draw it in the wrong place */
+  const A=wow.age,D=wow.dur,fade=Math.min(1,Math.max(0,(D-A)/.9));cx.save();
+  // the solid words fade in as the sparks land on them, stay readable, then fade out
+  const so=Math.min(1,Math.max(0,(A-.45)/.5))*fade;if(so>0){cx.globalAlpha=so;cx.drawImage(wow.img,0,0,W,H)}
+  cx.globalCompositeOperation='lighter';
+  for(const p of wow.sparks){const e=A-p.dl;if(e<=0||e>1.3)continue;const al=Math.max(0,1-e/1.3);cx.globalAlpha=al*.8;cx.fillStyle='hsl('+p.h+',100%,65%)';cx.beginPath();cx.arc(p.x,p.y,Math.max(1,wow.fs*.035),0,TAU);cx.fill()}
   for(const p of wow.pts){const e=Math.min(1,Math.max(0,(A-p.dl)/.6));if(e<=0)continue;const k=1-Math.pow(1-e,3);let x=p.ox+(p.tx-p.ox)*k,y=p.oy+(p.ty-p.oy)*k;
     const late=A-(D-1.1);if(late>0)y+=late*late*wow.fs*.9*p.fall;
+    const settle=Math.max(0,Math.min(1,(A-p.dl-.45)/.35)),dim=1-.86*settle*(late>0?0:1);// once the words show, the sparks dim to a light twinkle on the letters
     const tw=e<1?1:.62+.38*Math.sin(A*18+p.ph),col=p.wh?'#ffffff':'hsl('+p.h+',100%,66%)';
     if(e<1){cx.globalAlpha=.5*fade;cx.strokeStyle=col;cx.lineWidth=p.r;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-(p.tx-p.ox)*.1*(1-k),y-(p.ty-p.oy)*.1*(1-k));cx.stroke()}
-    cx.globalAlpha=.22*tw*fade;cx.fillStyle=col;cx.beginPath();cx.arc(x,y,p.r*2.4,0,TAU);cx.fill();
-    cx.globalAlpha=tw*fade;cx.beginPath();cx.arc(x,y,p.r,0,TAU);cx.fill()}
+    cx.globalAlpha=.18*tw*fade*dim;cx.fillStyle=col;cx.beginPath();cx.arc(x,y,p.r*2.2,0,TAU);cx.fill();
+    cx.globalAlpha=tw*fade*dim;cx.beginPath();cx.arc(x,y,p.r,0,TAU);cx.fill()}
   cx.restore();cx.globalAlpha=1}
 
 function rockOutline(k,ox,oy,R){// 3.6: traces a rock; smooth rocks curve through the midpoints of their corners
@@ -863,6 +910,7 @@ function draw(){
      cx.fillStyle='#3a1f2e';cx.fill();cx.strokeStyle=ink;cx.lineWidth=P*.05;cx.lineJoin='round';cx.stroke();
      }
    }
+  drawWow();// 4.5: the milestone words go under the star, rocks, trail and little moon
   // star
   if(S.star){const p=pos(g,S.star.ring,S.star.a),age=t-S.star.born,sc=Math.min(1,age*4)*(1+.08*Math.sin(t*6));
     const sg=cx.createRadialGradient(p[0],p[1],0,p[0],p[1],g.sr*2.2);sg.addColorStop(0,'rgba(255,209,102,.5)');sg.addColorStop(1,'rgba(255,209,102,0)');cx.fillStyle=sg;cx.beginPath();cx.arc(p[0],p[1],g.sr*2.2,0,TAU);cx.fill();
@@ -927,6 +975,7 @@ function draw(){
       for(let tr=0;tr<200&&hs.length<n;tr++){const qr=rnd(.09,n>3?.15:.2),a=rnd(0,TAU),d=rnd(0,.66-qr),qx=Math.cos(a)*d,qy=Math.sin(a)*d;if(hs.every(h=>Math.hypot(h[0]-qx,h[1]-qy)>h[2]+qr+.16))hs.push([qx,qy,qr])}if(k.black)for(let tr=0;tr<60&&hs.length<2;tr++){const a=rnd(0,TAU),qr=rnd(.22,.3),qx=Math.cos(a)*.86,qy=Math.sin(a)*.86;if(hs.every(h=>Math.hypot(h[0]-qx,h[1]-qy)>h[2]+qr+.1))hs.push([qx,qy,qr])}crColors(k,hs);k.holes=hs}
     cx.save();rockOutline(k,0,0,g.kr);cx.clip();// craters stay inside the rock's outline
     for(const [qx,qy,qr,hu] of k.holes){const X=qx*kr,Y=qy*kr,R=qr*kr,cc=hu!=null;
+      if(hu===130){greenCrater(X,Y,R,Lx,Ly,qx,qy,k.black);continue}// 4.5: green craters get several shades of green for depth
       cx.save();cx.beginPath();cx.arc(X,Y,R,0,TAU);cx.clip();
       cx.fillStyle=cc?(k.black?'hsl('+hu+',85%,28%)':'hsl('+hu+',75%,30%)'):k.black?'rgba(62,62,70,1)':'rgba(55,48,42,.7)';cx.fillRect(X-R,Y-R,R*2,R*2);// shadowed bowl
       cx.fillStyle=cc?(k.black?'hsl('+hu+',95%,55%)':'hsl('+hu+',90%,56%)'):k.black?'rgba(118,118,128,1)':'rgba(150,138,124,.75)';cx.beginPath();cx.arc(X-Lx*R*.35,Y-Ly*R*.35,R*.85,0,TAU);cx.fill();// lit far side of the bowl
@@ -992,7 +1041,6 @@ cx.fillStyle=p.col;cx.beginPath();
     cx.arc(g.cx+rm*Math.cos(A2),g.cy+rm*Math.sin(A2),lw/2,A2,A2-Math.PI,true);
     cx.arc(g.cx,g.cy,rm-lw/2,A2,A1,false);cx.arc(g.cx+rm*Math.cos(A1),g.cy+rm*Math.sin(A1),lw/2,A1+Math.PI,A1,true);cx.closePath();
     const bg=cx.createRadialGradient(g.cx,g.cy+rm,0,g.cx,g.cy+rm,Math.max(cw*.7,lw));bg.addColorStop(0,'rgba(0,0,8,.45)');bg.addColorStop(1,'rgba(0,0,8,0)');cx.fillStyle=bg;cx.fill()}// 2.4: no outline; 2.6: only a soft shade that fades out, so no box shows against the sky
-  drawWow()
 }
 
 let last=0;
